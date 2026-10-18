@@ -16,7 +16,8 @@
 #   RELEASE=1      build with -O2 -DNDEBUG instead of -g -O0
 #
 # Adding sources: any .cpp in src/common/ is compiled into both executables and
-# the test binary automatically. Add server-only code to src/server/ and
+# the test binary automatically. Server code (except main.cpp) is also linked
+# into the test binary. Add server-only code to src/server/ and
 # client-only code to src/client/ (main.cpp plus any other .cpp there).
 # Adding tests: create tests/unit/test_<module>.cpp; it is picked up
 # automatically. Tests use Google Test (EXPECT_*, ASSERT_*).
@@ -54,6 +55,8 @@ COMMON_OBJS = $(patsubst %.cpp,build/%.o,$(COMMON_SRCS))
 SERVER_OBJS = $(patsubst %.cpp,build/%.o,$(SERVER_SRCS))
 CLIENT_OBJS = $(patsubst %.cpp,build/%.o,$(CLIENT_SRCS))
 TEST_OBJS   = $(patsubst %.cpp,build/%.o,$(TEST_SRCS))
+# Server code under test: everything except the executable's main()
+SERVER_LIB_OBJS = $(filter-out build/src/server/main.o,$(SERVER_OBJS))
 TEST_BIN    = build/test_runner
 
 ALL_OBJS = $(COMMON_OBJS) $(SERVER_OBJS) $(CLIENT_OBJS) $(TEST_OBJS)
@@ -80,7 +83,7 @@ build/%.o: %.cpp
 
 $(TEST_OBJS): CPPFLAGS += $(GTEST_INC)
 
-$(TEST_BIN): $(TEST_OBJS) $(COMMON_OBJS)
+$(TEST_BIN): $(TEST_OBJS) $(SERVER_LIB_OBJS) $(COMMON_OBJS)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ $(GTEST_LIBS) $(LDLIBS) -o $@
 
 test: $(TEST_BIN)
@@ -97,8 +100,10 @@ clean:
 
 # Sanitizer builds: each is a clean rebuild with the flags applied to both
 # compilation and linking. ASan and TSan conflict, so they are separate builds.
+# detect_container_overflow=0: the prebuilt gtest is not ASan-instrumented, and mixing
+# instrumented/uninstrumented std::vector code trips a libc++ false positive inside gtest.
 asan: clean
-	$(MAKE) all test CXXFLAGS="$(CXXFLAGS) $(ASAN_FLAGS)" LDFLAGS="$(LDFLAGS) $(ASAN_FLAGS)"
+	ASAN_OPTIONS=detect_container_overflow=0 $(MAKE) all test CXXFLAGS="$(CXXFLAGS) $(ASAN_FLAGS)" LDFLAGS="$(LDFLAGS) $(ASAN_FLAGS)"
 
 ubsan: clean
 	$(MAKE) all test CXXFLAGS="$(CXXFLAGS) $(UBSAN_FLAGS)" LDFLAGS="$(LDFLAGS) $(UBSAN_FLAGS)"
