@@ -35,3 +35,8 @@ coverage/
 
 # Local agent/planning documents (never published)
 docs/
+build-release/
+benchmarks/tmp/
+build-fuzz/
+__pycache__/
+*.pyc

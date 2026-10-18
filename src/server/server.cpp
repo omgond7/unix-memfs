@@ -9,10 +9,12 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <type_traits>
 
 #include "minifs/io_helpers.h"
+#include "minifs/log.h"
 #include "minifs/mutation.h"
 #include "minifs/snapshot.h"
 
@@ -67,6 +69,16 @@ Result<void> Server::enable_persistence(const StorageConfig& config, IoEnv* io, 
     recovery_report_ = std::move(recovered.value().report);
     storage_ = std::move(engine);
     storage_closed_ = false;
+    const RecoveryReport& rep = recovery_report_;
+    if (rep.fresh_start) {
+        log_info("created a new filesystem", {{"data_dir", config.dir}});
+    } else {
+        log_info("recovered filesystem", {{"data_dir", config.dir},
+                                          {"snapshot_seq", std::to_string(rep.snapshot_seq)},
+                                          {"log_records_replayed", std::to_string(rep.records_replayed)},
+                                          {"last_seq", std::to_string(rep.last_seq)}});
+    }
+    for (const std::string& w : rep.warnings) log_warn(w);
     return Result<void>::ok();
 }
 
@@ -137,6 +149,7 @@ Result<void> Server::listen(const std::string& socket_path) {
     g_wake_fd = wake_write_;
     socket_path_ = socket_path;
     listening_ = true;
+    log_info("listening on " + socket_path);
     return Result<void>::ok();
 }
 
@@ -182,6 +195,7 @@ void Server::reap_finished() {
 
 void Server::accept_loop() {
     if (!listening_) return;
+    struct Done { ~Done() { log_info("shutdown complete"); } } done_logger;
     while (true) {
         pollfd fds[2] = {{listen_fd_, POLLIN, 0}, {wake_read_, POLLIN, 0}};
         int rc = ::poll(fds, 2, -1);
@@ -189,7 +203,10 @@ void Server::accept_loop() {
             if (errno == EINTR) continue;
             break;
         }
-        if (fds[1].revents & POLLIN) break;
+        if (fds[1].revents & POLLIN) {
+            log_info("shutdown requested; disconnecting clients and writing a final checkpoint");
+            break;
+        }
         if (!(fds[0].revents & POLLIN)) continue;
 
         int client = ::accept(listen_fd_, nullptr, nullptr);
@@ -278,7 +295,17 @@ struct SessionGuard {
 
 void Server::handle_client(int fd) {
     Session& session = sessions_.create_session();
-    SessionGuard guard{sessions_, session.id()};
+    SessionGuard guard{sessions_, session.id()};   // declared first: destroyed last, after the log line below
+    stats_.connection_opened();
+    log_debug("client connected", {{"session", std::to_string(session.id())}});
+    struct Closer {
+        ServerStats& stats;
+        uint64_t session;
+        ~Closer() {
+            log_debug("client disconnected", {{"session", std::to_string(session)}});
+            stats.connection_closed();
+        }
+    } closer{stats_, session.id()};
 
     // --- Handshake: the first frame must be a HELLO with a supported version ---
     {
@@ -335,6 +362,8 @@ void Server::handle_client(int fd) {
         }
         const FrameHeader& h = frame.value().header;
         if (h.version != PROTOCOL_VERSION) {
+            log_warn("rejecting frame with unsupported protocol version",
+                     {{"session", std::to_string(session.id())}, {"version", std::to_string(h.version)}});
             send_response(fd, h.request_id, h.opcode, error_response(Err::ERR_VERSION_MISMATCH));
             return;
         }
@@ -349,6 +378,46 @@ void Server::handle_client(int fd) {
 // ---------------------------------------------------------------------------
 
 Response Server::dispatch(const Request& req, Session& session) {
+    Response resp = dispatch_impl(req, session);
+    stats_.record_request(is_mutation(req), std::holds_alternative<ErrorResponse>(resp));
+    return resp;
+}
+
+StatList Server::collect_stats() {
+    auto u = [](uint64_t v) { return std::to_string(v); };
+    auto f = [](double v, int decimals) {
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), "%.*f", decimals, v);
+        return std::string(buf);
+    };
+    StatList out;
+    out.push_back({"uptime_seconds", f(stats_.uptime_ms() / 1000.0, 3)});
+    out.push_back({"requests_total", u(stats_.total_requests())});
+    out.push_back({"requests_read", u(stats_.read_requests())});
+    out.push_back({"requests_mutation", u(stats_.mutation_requests())});
+    out.push_back({"responses_error", u(stats_.error_responses())});
+    out.push_back({"requests_per_sec_recent", f(stats_.recent_rate(), 2)});
+    out.push_back({"requests_per_sec_average", f(stats_.average_rate(), 2)});
+    out.push_back({"connections_accepted", u(stats_.connections_accepted())});
+    out.push_back({"connections_active", u(stats_.active_connections())});
+    out.push_back({"sessions_active", u(sessions_.active_count())});
+    out.push_back({"inodes", u(fs_.inode_table().count())});
+    out.push_back({"file_bytes", u(fs_.total_size())});
+    out.push_back({"memory_peak_rss_bytes", u(peak_rss_bytes())});
+    out.push_back({"persistence", storage_ ? "enabled" : "disabled"});
+    if (storage_) {
+        out.push_back({"wal_last_seq", u(storage_->last_seq())});
+        out.push_back({"wal_segment_bytes", u(storage_->wal_size())});
+        out.push_back({"wal_broken", storage_->wal_broken() ? "true" : "false"});
+        out.push_back({"snapshot_last_seq", u(storage_->last_snapshot_seq())});
+        out.push_back({"checkpoints_completed", u(storage_->checkpoints_completed())});
+        out.push_back({"checkpoint_last_unix_ms", std::to_string(storage_->last_checkpoint_unix_ms())});
+        out.push_back({"mutations_since_checkpoint", u(storage_->mutations_since_checkpoint())});
+    }
+    return out;
+}
+
+Response Server::dispatch_impl(const Request& req, Session& session) {
     // One global lock: exclusive for mutations, shared for everything else.
     // (cd only changes this session's own state, which no other thread touches.)
     std::unique_lock<std::shared_mutex> write_lock(fs_mutex_, std::defer_lock);
@@ -406,6 +475,11 @@ Response Server::dispatch(const Request& req, Session& session) {
                 auto d = fs_.read_file(r.path, cwd);
                 if (d.is_err()) return error_response(d.error());
                 return ReadResponse{d.take_value()};
+            } else if constexpr (std::is_same_v<T, StatsRequest>) {
+                // Reports the state before this request is itself counted.
+                StatsResponse out;
+                for (auto& kv : collect_stats()) out.entries.push_back({kv.first, kv.second});
+                return out;
             } else {
                 // Mutations were handled above.
                 return error_response(Err::ERR_INTERNAL);

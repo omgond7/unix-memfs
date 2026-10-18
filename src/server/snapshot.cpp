@@ -7,6 +7,7 @@
 
 #include "minifs/crc32c.h"
 #include "minifs/protocol.h"
+#include "minifs/timeutil.h"
 
 namespace minifs {
 
@@ -16,12 +17,7 @@ constexpr uint8_t kMagic[4] = {'M', 'F', 'S', 0x01};
 constexpr size_t kHeaderSize = 4 + 4 + 8 + 8 + 8;
 constexpr size_t kMinEntrySize = 8 + 1 + 2 + 8 + 8 + 8 + 8 + 4;
 
-int64_t to_us(Timestamp t) {
-    return std::chrono::duration_cast<std::chrono::microseconds>(t.time_since_epoch()).count();
-}
-Timestamp from_us(int64_t us) {
-    return Timestamp(std::chrono::duration_cast<Timestamp::duration>(std::chrono::microseconds(us)));
-}
+int64_t to_us(Timestamp t) { return timestamp_to_us(t); }
 }  // namespace
 
 Result<std::vector<uint8_t>> serialise_filesystem(const Filesystem& fs, uint64_t seq) {
@@ -114,8 +110,10 @@ Result<SnapshotContents> deserialise_filesystem(const uint8_t* data, size_t len,
         n.metadata.name = name.take_value();
         n.metadata.parent_ino = parent.value();
         n.metadata.size = size.value();
-        n.metadata.created_at = from_us(created.value());
-        n.metadata.modified_at = from_us(modified.value());
+        if (!timestamp_from_us(created.value(), &n.metadata.created_at) ||
+            !timestamp_from_us(modified.value(), &n.metadata.modified_at)) {
+            return R::err(Err::ERR_DATA_CORRUPT);
+        }
 
         if (type.value() == static_cast<uint8_t>(InodeType::Directory)) {
             n.metadata.type = InodeType::Directory;

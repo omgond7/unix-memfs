@@ -1,33 +1,187 @@
 name: MiniFS CI
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+# A newer push to the same branch/PR makes an in-flight run obsolete.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # ccache wraps the compiler; the Makefile's CXX is overridable from the command line.
+  CCACHE_COMPRESS: "1"
+  CCACHE_MAXSIZE: "400M"
+
 jobs:
-  build:
+  # ---------------------------------------------------------------------------
+  # Build, unit + integration tests, and the low-level I/O lint, on both platforms.
+  build-test:
+    name: build + test + lint (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtest-dev pkg-config ccache
+
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
-        run: brew install googletest
+        run: brew install googletest ccache
+
+      - name: Restore compiler cache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: build-test-${{ matrix.os }}
+
+      - name: Build
+        run: make all CXX="ccache c++"
+
+      - name: Test (unit + integration)
+        run: make test CXX="ccache c++"
+
+      - name: Lint (no high-level file I/O in server/common code)
+        run: make lint
+
+      - name: Benchmark tooling tests
+        run: python3 scripts/test_run_benchmarks.py
+
+  # ---------------------------------------------------------------------------
+  # Sanitizers. ASan and UBSan on both platforms; ThreadSanitizer on Linux.
+  sanitizers:
+    name: ${{ matrix.sanitizer }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, sanitizer: asan }
+          - { os: ubuntu-latest, sanitizer: ubsan }
+          - { os: ubuntu-latest, sanitizer: tsan }
+          - { os: macos-latest, sanitizer: asan }
+          - { os: macos-latest, sanitizer: ubsan }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Install dependencies (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgtest-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y libgtest-dev pkg-config ccache
 
-      - name: Build
-        run: make all
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install googletest ccache
 
-      - name: Test
-        run: make test
+      # Newer kernels randomise mappings over a wider range than the sanitizer runtimes
+      # support ("unexpected memory mapping"). Narrowing it is the documented workaround.
+      - name: Allow sanitizer memory layout (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
 
-      - name: Lint
-        run: make lint
+      - name: Restore compiler cache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ matrix.sanitizer }}-${{ matrix.os }}
+
+      - name: Run the full suite under ${{ matrix.sanitizer }}
+        run: make ${{ matrix.sanitizer }} CXX="ccache c++"
+
+  # ---------------------------------------------------------------------------
+  # Real crash/restart tests: kill -9 the actual server and recover (MFS-063).
+  recovery:
+    name: crash recovery (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtest-dev pkg-config ccache
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install googletest ccache
+
+      - name: Restore compiler cache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: recovery-${{ matrix.os }}
+
+      - name: kill -9 / restart tests
+        run: make crash-test CXX="ccache c++"
+
+  # ---------------------------------------------------------------------------
+  # Coverage-guided fuzzing of the protocol, WAL and snapshot decoders (MFS-067).
+  # libFuzzer needs clang's runtime, which Apple clang lacks, so this runs on Linux only.
+  # (The deterministic fuzz smoke test already runs inside `make test` everywhere.)
+  fuzz:
+    name: libFuzzer (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang and the fuzzer runtime
+        run: sudo apt-get update && sudo apt-get install -y clang libclang-rt-dev pkg-config
+
+      - name: Fuzz for 60 seconds
+        run: make fuzz CXX=clang++ FUZZ_RUNS=1000000000 FUZZ_SECONDS=60
+
+      # A crash leaves crash-*/leak-*/oom-*/timeout-* files in the working directory.
+      - name: Keep any crashing input
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crash-inputs
+          path: |
+            crash-*
+            leak-*
+            oom-*
+            timeout-*
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # The benchmark pipeline must keep working. This runs tiny sizes and writes nothing:
+  # it checks that every workload runs and VERIFIES its own results, not performance
+  # (shared CI runners are far too noisy for that).
+  benchmark-smoke:
+    name: benchmark pipeline (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtest-dev pkg-config ccache
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install googletest ccache
+
+      - name: Restore compiler cache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: bench-${{ matrix.os }}
+
+      - name: Build the optimised benchmark binary
+        run: make bench-build CXX="ccache c++"
+
+      - name: Run every workload at tiny size
+        run: python3 scripts/run_benchmarks.py --quick --repeats 1 --no-write --binary build-release/bench

@@ -4,6 +4,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -163,6 +164,10 @@ ParsedCommand parse_command(const std::vector<std::string>& t) {
         if (argc != 2) return usage_error("mv <src> <dst>");
         return make_request(MvRequest{t[1], t[2]});
     }
+    if (cmd == "stats") {
+        if (argc != 0) return usage_error("stats");
+        return make_request(StatsRequest{});
+    }
     if (cmd == "exit") {
         if (argc != 0) return usage_error("exit");
         ParsedCommand c;
@@ -198,6 +203,7 @@ std::string help_text(const std::string& topic) {
         {"append", "append <path> <data>", "append to an existing file"},
         {"truncate", "truncate <path>", "empty a file"},
         {"mv", "mv <src> <dst>", "move or rename"},
+        {"stats", "stats", "show server statistics (requests, connections, WAL, checkpoints, memory)"},
         {"exit", "exit", "leave the shell"},
         {"help", "help [command]", "show this help"},
     };
@@ -315,6 +321,12 @@ void print_response(const Response& resp, std::ostream& out, std::ostream& err) 
             << "inode: " << s->ino << "\n"
             << "created: " << format_time(s->created) << "\n"
             << "modified: " << format_time(s->modified) << "\n";
+    } else if (auto* st = std::get_if<StatsResponse>(&resp)) {
+        size_t width = 0;
+        for (const auto& e : st->entries) width = std::max(width, e.name.size());
+        for (const auto& e : st->entries) {
+            out << e.name << std::string(width - e.name.size(), ' ') << " : " << e.value << "\n";
+        }
     } else if (auto* r = std::get_if<ReadResponse>(&resp)) {
         out.write(reinterpret_cast<const char*>(r->data.data()),
                   static_cast<std::streamsize>(r->data.size()));

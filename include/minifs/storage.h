@@ -54,6 +54,11 @@ public:
     Result<void> close();
 
     uint64_t last_seq() const { return last_seq_; }
+    // Bytes in the active log segment.
+    uint64_t wal_size() const { return writer_ ? writer_->size() : 0; }
+    uint64_t checkpoints_completed() const { return checkpoints_completed_; }
+    // Wall-clock time of the last successful checkpoint, ms since the epoch (0 if none).
+    int64_t last_checkpoint_unix_ms() const { return last_checkpoint_unix_ms_; }
     uint64_t last_snapshot_seq() const { return last_snapshot_seq_; }
     uint64_t mutations_since_checkpoint() const { return mutations_since_checkpoint_; }
     const std::string& dir() const { return config_.dir; }
@@ -77,6 +82,9 @@ private:
     uint64_t mutations_since_checkpoint_ = 0;
     std::chrono::steady_clock::time_point last_checkpoint_time_ = std::chrono::steady_clock::now();
     ErrorCode last_checkpoint_error_ = ErrorCode::OK;
+    uint64_t checkpoints_completed_ = 0;
+    int64_t last_checkpoint_unix_ms_ = 0;
+    bool reported_broken_ = false;
 };
 
 }  // namespace minifs

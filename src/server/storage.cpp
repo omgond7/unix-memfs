@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "minifs/log.h"
 #include "minifs/mutation.h"
 #include "minifs/snapshot.h"
 
@@ -89,7 +90,16 @@ Result<uint64_t> StorageEngine::log_mutation(const Request& absolute_mutation, T
     auto payload = encode_wal_payload(ts, absolute_mutation);
     if (payload.is_err()) return R::err(payload.error());
     auto seq = writer_->append(wal_type_for(absolute_mutation), payload.value());
-    if (seq.is_err()) return R::err(seq.error());
+    if (seq.is_err()) {
+        log_error("wal append failed", {{"code", error_to_string(seq.error())},
+                                        {"next_seq", std::to_string(writer_->next_seq())}});
+        if (writer_->broken() && !reported_broken_) {
+            reported_broken_ = true;   // once: the log now refuses writes until restart
+            log_error("wal is broken; refusing further mutations until the server restarts",
+                      {{"path", writer_->path()}});
+        }
+        return R::err(seq.error());
+    }
     last_seq_ = seq.value();
     ++mutations_since_checkpoint_;
     return seq;
@@ -111,8 +121,12 @@ bool StorageEngine::checkpoint_due() const {
 Result<void> StorageEngine::checkpoint(const Filesystem& fs) {
     using R = Result<void>;
     last_checkpoint_error_ = Err::OK;
+    const auto started = std::chrono::steady_clock::now();
     auto fail = [&](ErrorCode code) {
         last_checkpoint_error_ = code;
+        log_warn("checkpoint failed", {{"code", error_to_string(code)},
+                                       {"seq", std::to_string(last_seq_)},
+                                       {"note", "the WAL still holds every mutation; will retry"}});
         return R::err(code);
     };
     if (!writer_) return fail(Err::ERR_INTERNAL);
@@ -141,6 +155,9 @@ Result<void> StorageEngine::checkpoint(const Filesystem& fs) {
     last_snapshot_seq_ = seq;
     mutations_since_checkpoint_ = 0;
     last_checkpoint_time_ = std::chrono::steady_clock::now();
+    ++checkpoints_completed_;
+    last_checkpoint_unix_ms_ = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                   std::chrono::system_clock::now().time_since_epoch()).count();
 
     // 2. Start a new log segment after the snapshot (unless the current one is
     // already empty and starts there).
@@ -155,6 +172,11 @@ Result<void> StorageEngine::checkpoint(const Filesystem& fs) {
 
     // 3. Drop what the snapshots made obsolete. Failures here only waste space.
     cleanup_old_files();
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::steady_clock::now() - started).count();
+    log_info("checkpoint complete", {{"seq", std::to_string(seq)},
+                                     {"snapshot_bytes", std::to_string(bytes.value().size())},
+                                     {"ms", std::to_string(ms)}});
     return R::ok();
 }
 

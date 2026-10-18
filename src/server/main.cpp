@@ -9,6 +9,7 @@
 //                              none  = never flush; survives a process crash only
 //   --checkpoint-every N     snapshot after N mutations (default 1000, 0 = never)
 //   --checkpoint-seconds S   snapshot after S seconds with pending changes (default 60)
+//   --log-level L            debug|info|warn|error|off (default: info; env MINIFS_LOG_LEVEL)
 //   -h, --help
 //
 // Environment: MINIFS_SOCKET sets the default socket path.
@@ -17,12 +18,13 @@
 #include <iostream>
 #include <string>
 
+#include "minifs/log.h"
 #include "minifs/server.h"
 
 namespace {
 void usage(std::ostream& out) {
     out << "usage: fsserver [--data-dir DIR | --memory-only] [--sync full|fsync|none]\n"
-           "                [--checkpoint-every N] [--checkpoint-seconds S] [socket_path]\n";
+           "                [--checkpoint-every N] [--checkpoint-seconds S] [--log-level L] [socket_path]\n";
 }
 
 bool parse_uint(const std::string& s, uint64_t* out) {
@@ -40,6 +42,8 @@ int main(int argc, char* argv[]) {
     minifs::SyncMode sync = minifs::SyncMode::Full;
     bool persist = true;
     bool have_socket_arg = false;
+    minifs::Logger::instance().set_level(minifs::LogLevel::Info);   // servers narrate; libraries stay quiet
+    minifs::Logger::instance().init_from_env();
 
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -64,6 +68,13 @@ int main(int argc, char* argv[]) {
             else if (v == "fsync") sync = minifs::SyncMode::Fsync;
             else if (v == "none") sync = minifs::SyncMode::None;
             else { std::cerr << "fsserver: --sync must be full, fsync or none\n"; return 2; }
+        } else if (a == "--log-level") {
+            minifs::LogLevel l;
+            if (!minifs::parse_log_level(need_value("--log-level"), &l)) {
+                std::cerr << "fsserver: --log-level must be debug, info, warn, error or off\n";
+                return 2;
+            }
+            minifs::Logger::instance().set_level(l);
         } else if (a == "--checkpoint-every") {
             if (!parse_uint(need_value("--checkpoint-every"), &storage.checkpoint_every_mutations)) {
                 std::cerr << "fsserver: --checkpoint-every needs a non-negative integer\n";
@@ -95,38 +106,25 @@ int main(int argc, char* argv[]) {
         auto p = server.enable_persistence(storage, nullptr, sync);
         if (p.is_err()) {
             // Refuse to start rather than serve a filesystem that is missing data.
-            std::cerr << "fsserver: cannot recover " << storage.dir << ": "
-                      << minifs::error_to_string(p.error());
-            if (!server.persistence_detail().empty()) std::cerr << " (" << server.persistence_detail() << ")";
-            std::cerr << "\nfsserver: refusing to start; fix or move the data directory\n";
+            minifs::log_error("cannot recover the data directory",
+                              {{"data_dir", storage.dir}, {"error", minifs::error_to_string(p.error())},
+                               {"detail", server.persistence_detail()}});
+            minifs::log_error("refusing to start; fix or move the data directory");
             return 1;
         }
-        const minifs::RecoveryReport& r = server.recovery_report();
-        std::cout << "fsserver: data directory " << storage.dir << ": ";
-        if (r.fresh_start) {
-            std::cout << "new filesystem\n";
-        } else {
-            std::cout << "recovered (snapshot " << r.snapshot_seq << " + " << r.records_replayed
-                      << " log records, last sequence " << r.last_seq << ")\n";
-        }
-        for (const std::string& w : r.warnings) std::cout << "fsserver: warning: " << w << "\n";
         if (sync == minifs::SyncMode::None) {
-            std::cout << "fsserver: warning: --sync none; data is lost on power failure\n";
+            minifs::log_warn("--sync none: committed data is lost if the machine loses power");
         }
     } else {
-        std::cout << "fsserver: memory-only mode, nothing will be saved\n";
+        minifs::log_warn("memory-only mode: nothing will be saved");
     }
 
     auto r = server.listen(socket_path);
     if (r.is_err()) {
-        std::cerr << "fsserver: cannot listen on " << socket_path << ": "
-                  << minifs::error_to_string(r.error()) << "\n";
+        minifs::log_error("cannot listen", {{"socket", socket_path}, {"error", minifs::error_to_string(r.error())}});
         return 1;
     }
     minifs::Server::install_signal_handlers();
-    std::cout << "fsserver: listening on " << socket_path << std::endl;
-
     server.accept_loop();
-    std::cout << "fsserver: shut down" << std::endl;
     return 0;
 }

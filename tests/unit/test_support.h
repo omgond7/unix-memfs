@@ -9,8 +9,13 @@
 #include <vector>
 
 #include "minifs/io_env.h"
+#include "minifs/log.h"
 
 namespace minifs_test {
+
+// Keep test output readable: the server logs warnings/errors for the failures these
+// tests inject on purpose. (Inline variable: initialised once per program.)
+inline const bool kQuietLogging = (minifs::Logger::instance().set_level(minifs::LogLevel::Off), true);
 
 // A private temporary directory removed on destruction.
 class TempDir {
@@ -31,6 +36,38 @@ public:
 
 private:
     std::string path_;
+};
+
+
+// Routes the global logger into a pipe for the lifetime of the object.
+class LogCapture {
+public:
+    explicit LogCapture(minifs::LogLevel level) {
+        int fds[2];
+        EXPECT_EQ(::pipe(fds), 0);
+        rd_ = fds[0];
+        wr_ = fds[1];
+        ::fcntl(rd_, F_SETFL, ::fcntl(rd_, F_GETFL) | O_NONBLOCK);
+        old_level_ = minifs::Logger::instance().level();
+        minifs::Logger::instance().set_fd(wr_);
+        minifs::Logger::instance().set_level(level);
+    }
+    ~LogCapture() {
+        minifs::Logger::instance().set_fd(2);
+        minifs::Logger::instance().set_level(old_level_);
+        ::close(rd_);
+        ::close(wr_);
+    }
+    std::string text() {
+        std::string out;
+        char buf[4096];
+        ssize_t n;
+        while ((n = ::read(rd_, buf, sizeof(buf))) > 0) out.append(buf, static_cast<size_t>(n));
+        return out;
+    }
+private:
+    int rd_, wr_;
+    minifs::LogLevel old_level_;
 };
 
 inline std::vector<uint8_t> bytes_of(const std::string& s) { return {s.begin(), s.end()}; }

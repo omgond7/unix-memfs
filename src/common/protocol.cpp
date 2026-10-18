@@ -192,6 +192,7 @@ uint16_t request_opcode(const Request& req) {
         uint16_t operator()(const AppendRequest&) const { return OP_APPEND; }
         uint16_t operator()(const TruncateRequest&) const { return OP_TRUNCATE; }
         uint16_t operator()(const MvRequest&) const { return OP_MV; }
+        uint16_t operator()(const StatsRequest&) const { return OP_STATS; }
     };
     return std::visit(V{}, req);
 }
@@ -203,7 +204,7 @@ Result<std::vector<uint8_t>> encode_request(const Request& req) {
             using T = std::decay_t<decltype(r)>;
             if constexpr (std::is_same_v<T, HelloRequest>) {
                 w.put_u16(r.client_version);
-            } else if constexpr (std::is_same_v<T, PwdRequest>) {
+            } else if constexpr (std::is_same_v<T, PwdRequest> || std::is_same_v<T, StatsRequest>) {
                 // empty payload
             } else if constexpr (std::is_same_v<T, WriteRequest> ||
                                  std::is_same_v<T, AppendRequest>) {
@@ -256,6 +257,7 @@ Result<Request> decode_request(uint16_t opcode, const uint8_t* payload, size_t l
             break;
         }
         case OP_PWD: out = Result<Request>::ok(Request(PwdRequest{})); break;
+        case OP_STATS: out = Result<Request>::ok(Request(StatsRequest{})); break;
         case OP_LS: out = decode_path_request<LsRequest>(r); break;
         case OP_LS_LONG: out = decode_path_request<LsLongRequest>(r); break;
         case OP_CD: out = decode_path_request<CdRequest>(r); break;
@@ -322,6 +324,12 @@ Result<std::vector<uint8_t>> encode_response(const Response& resp) {
                 w.put_i64(to_wire(r.modified));
             } else if constexpr (std::is_same_v<T, ReadResponse>) {
                 w.put_bytes(r.data);
+            } else if constexpr (std::is_same_v<T, StatsResponse>) {
+                w.put_u32(static_cast<uint32_t>(r.entries.size()));
+                for (const auto& e : r.entries) {
+                    w.put_string(e.name);
+                    w.put_string(e.value);
+                }
             } else if constexpr (std::is_same_v<T, ErrorResponse>) {
                 w.put_u16(static_cast<uint16_t>(r.code));
                 w.put_string(r.message);
@@ -412,6 +420,20 @@ Result<Response> decode_response(uint16_t opcode, const uint8_t* payload, size_t
                 out = Result<Response>::ok(Response(StatResponse{
                     t.value(), size.value(), ino.value(), from_wire(ct.value()),
                     from_wire(mt.value())}));
+                break;
+            }
+            case OP_STATS: {
+                auto n = r.read_u32();
+                if (n.is_err() || n.value() > r.remaining() / 4) return proto_err<Response>();   // 2 strings, >= 4 bytes
+                StatsResponse resp;
+                resp.entries.reserve(n.value());
+                for (uint32_t i = 0; i < n.value(); ++i) {
+                    auto name = r.read_string();
+                    auto value = r.read_string();
+                    if (name.is_err() || value.is_err()) return proto_err<Response>();
+                    resp.entries.push_back({name.take_value(), value.take_value()});
+                }
+                out = Result<Response>::ok(Response(std::move(resp)));
                 break;
             }
             case OP_READ: {

@@ -37,6 +37,7 @@ enum Opcode : uint16_t {
     OP_APPEND = 0x0C,
     OP_TRUNCATE = 0x0D,
     OP_MV = 0x0E,
+    OP_STATS = 0x0F,
     OP_ERROR = 0xFF,  // response only
 };
 // Successful responses carry the request opcode with this bit set
@@ -141,10 +142,11 @@ struct ReadRequest { std::string path; };
 struct AppendRequest { std::string path; std::vector<uint8_t> data; };
 struct TruncateRequest { std::string path; };
 struct MvRequest { std::string src; std::string dst; };
+struct StatsRequest {};   // server runtime statistics (no payload)
 
 using Request = std::variant<HelloRequest, PwdRequest, LsRequest, LsLongRequest, CdRequest,
                              MkdirRequest, TouchRequest, RmRequest, RmRfRequest, StatRequest,
-                             WriteRequest, ReadRequest, AppendRequest, TruncateRequest, MvRequest>;
+                             WriteRequest, ReadRequest, AppendRequest, TruncateRequest, MvRequest, StatsRequest>;
 
 uint16_t request_opcode(const Request& req);
 // Payload only (no frame header). Fails with ERR_PATH_TOO_LONG-style limits
@@ -181,11 +183,13 @@ struct StatResponse {
     Timestamp modified;
 };
 struct ReadResponse { std::vector<uint8_t> data; };
+struct StatEntry { std::string name; std::string value; };
+struct StatsResponse { std::vector<StatEntry> entries; };   // ordered name/value pairs
 struct OkResponse {};  // success with no data (cd, mkdir, touch, rm, ...)
 struct ErrorResponse { ErrorCode code = ErrorCode::ERR_INTERNAL; std::string message; };
 
 using Response = std::variant<HelloAckResponse, PwdResponse, LsResponse, LsLongResponse,
-                              StatResponse, ReadResponse, OkResponse, ErrorResponse>;
+                              StatResponse, ReadResponse, StatsResponse, OkResponse, ErrorResponse>;
 
 // Opcode for a response frame: OP_ERROR for ErrorResponse, otherwise
 // request_opcode | RESPONSE_FLAG.

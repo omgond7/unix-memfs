@@ -104,6 +104,18 @@ TEST(Snapshot, SequenceNumberPreserved) {
     }
 }
 
+TEST(Snapshot, ExtremeTimestampsRejected) {
+    // A (checksummed) snapshot whose times cannot be represented is corrupt, not UB.
+    Filesystem fs;
+    Bytes bytes = serialise_filesystem(fs, 0).value();
+    // Root entry layout after the 32-byte header: ino(8) type(1) name(2+1) parent(8) size(8) created(8) modified(8)
+    const size_t created_at = 32 + 8 + 1 + 3 + 8 + 8;
+    for (int i = 0; i < 8; ++i) bytes[created_at + i] = (i == 7) ? 0x7F : 0xFF;   // INT64_MAX microseconds
+    uint32_t crc = crc32c(bytes.data(), bytes.size() - 4);
+    for (int i = 0; i < 4; ++i) bytes[bytes.size() - 4 + i] = static_cast<uint8_t>(crc >> (8 * i));
+    EXPECT_EQ(deserialise_filesystem(bytes).error(), E::ERR_DATA_CORRUPT);
+}
+
 TEST(Snapshot, UnsupportedVersionRejected) {
     Bytes bytes = serialise_filesystem(Filesystem(), 0).value();
     bytes[4] = 99;   // version field

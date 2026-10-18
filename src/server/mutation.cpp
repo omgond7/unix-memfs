@@ -3,6 +3,7 @@
 #include <type_traits>
 
 #include "minifs/storage.h"
+#include "minifs/timeutil.h"
 
 namespace minifs {
 
@@ -91,7 +92,7 @@ Result<std::vector<uint8_t>> encode_wal_payload(Timestamp ts, const Request& m) 
     auto body = encode_request(m);
     if (body.is_err()) return R::err(body.error());
     ByteWriter w;
-    w.put_i64(std::chrono::duration_cast<std::chrono::microseconds>(ts.time_since_epoch()).count());
+    w.put_i64(timestamp_to_us(ts));
     std::vector<uint8_t> out = w.finish();
     out.insert(out.end(), body.value().begin(), body.value().end());
     return R::ok(std::move(out));
@@ -106,7 +107,7 @@ Result<DecodedMutation> decode_wal_payload(WalRecordType type, const std::vector
     auto req = decode_request(static_cast<uint16_t>(type), payload.data() + head, payload.size() - head);
     if (req.is_err() || !is_mutation(req.value())) return R::err(Err::ERR_DATA_CORRUPT);
     DecodedMutation d;
-    d.ts = Timestamp(std::chrono::duration_cast<Timestamp::duration>(std::chrono::microseconds(us.value())));
+    if (!timestamp_from_us(us.value(), &d.ts)) return R::err(Err::ERR_DATA_CORRUPT);   // not representable
     d.request = req.take_value();
     return R::ok(std::move(d));
 }

@@ -11,6 +11,7 @@
 #include "minifs/filesystem.h"
 #include "minifs/protocol.h"
 #include "minifs/session.h"
+#include "minifs/stats.h"
 #include "minifs/storage.h"
 
 namespace minifs {
@@ -55,11 +56,17 @@ public:
     // Executes one decoded request on behalf of `session`. Read-only requests
     // run under a shared lock, mutations under an exclusive one (DR-004).
     Response dispatch(const Request& req, Session& session);
+    // dispatch() minus bookkeeping (statistics are recorded by dispatch()).
 
     // Routes SIGINT/SIGTERM to shutdown() of the most recently listen()ing server.
     static void install_signal_handlers();
 
     const std::string& socket_path() const { return socket_path_; }
+
+    // Runtime statistics (what the `stats` request reports).
+    ServerStats& stats() { return stats_; }
+    // Must be called with the filesystem lock held (shared is enough).
+    StatList collect_stats();
 
     // Introspection (thread-safe).
     size_t session_count() const { return sessions_.active_count(); }
@@ -78,6 +85,7 @@ private:
     void reap_finished();
     void finish();
     void close_storage();
+    Response dispatch_impl(const Request& req, Session& session);
 
     ResourceLimits limits_;
     Filesystem fs_;
@@ -89,6 +97,7 @@ private:
     bool storage_closed_ = false;
     std::shared_mutex fs_mutex_;  // single global reader-writer lock (DR-004)
     SessionManager sessions_;
+    ServerStats stats_;
 
     std::string socket_path_;
     int listen_fd_ = -1;
