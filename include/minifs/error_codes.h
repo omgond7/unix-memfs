@@ -27,6 +27,7 @@ enum class ErrorCode : uint16_t {
     ERR_RESOURCE_LIMIT   = 15,
     ERR_PERMISSION       = 16,
     ERR_AUTH_REQUIRED    = 17,
+    ERR_DATA_CORRUPT     = 18,  // stored data (WAL/snapshot) failed validation
     ERR_INTERNAL         = 255,
 };
 

@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -55,6 +56,16 @@ public:
     const Inode* get_inode(InodeNumber ino) const { return table_.get(ino); }
     Inode* get_inode(InodeNumber ino) { return table_.get(ino); }
     InodeNumber root_ino() const { return INODE_ROOT; }
+
+    // --- Persistence support ---
+    const InodeTable& inode_table() const { return table_; }
+    // While set, every timestamp the filesystem generates is `t` (WAL replay and
+    // logged mutations use this so recovered state is identical to live state).
+    void set_fixed_time(std::optional<Timestamp> t) { table_.set_fixed_time(t); }
+    // Replaces the whole state with `table` (from a snapshot) after checking its
+    // structural invariants; ERR_DATA_CORRUPT if they do not hold, in which case
+    // the filesystem is left unchanged.
+    Result<void> restore(InodeTable table);
 
     // --- Path resolution ---
     // Absolute paths start at root; relative paths start at cwd_ino

@@ -11,6 +11,7 @@
 #include "minifs/filesystem.h"
 #include "minifs/protocol.h"
 #include "minifs/session.h"
+#include "minifs/storage.h"
 
 namespace minifs {
 
@@ -21,6 +22,23 @@ public:
     ~Server();
     Server(const Server&) = delete;
     Server& operator=(const Server&) = delete;
+
+    // Makes the filesystem durable: recovers whatever `config.dir` holds (snapshot +
+    // WAL), then logs every mutation before applying it. Must be called before
+    // listen(). `io` defaults to a PosixIoEnv with `sync` durability and must
+    // outlive the server. If it fails the server must not be started: the stored
+    // state is unreadable or inconsistent, and serving an empty filesystem over
+    // it would silently discard data.
+    Result<void> enable_persistence(const StorageConfig& config, IoEnv* io = nullptr,
+                                    SyncMode sync = SyncMode::Full);
+    bool persistent() const { return storage_ != nullptr; }
+    const RecoveryReport& recovery_report() const { return recovery_report_; }
+    // Why enable_persistence() failed.
+    const std::string& persistence_detail() const { return persistence_detail_; }
+    StorageEngine* storage() { return storage_.get(); }
+    // The complete current state in snapshot encoding, taken under the read lock
+    // (for tests and diagnostics).
+    Result<std::vector<uint8_t>> export_state();
 
     // Binds and listens, removing a stale socket file first.
     Result<void> listen(const std::string& socket_path);
@@ -59,8 +77,16 @@ private:
     };
     void reap_finished();
     void finish();
+    void close_storage();
 
+    ResourceLimits limits_;
     Filesystem fs_;
+    // Declared in this order so storage_ is destroyed before the env it uses.
+    std::unique_ptr<IoEnv> owned_io_;
+    std::unique_ptr<StorageEngine> storage_;
+    RecoveryReport recovery_report_;
+    std::string persistence_detail_;
+    bool storage_closed_ = false;
     std::shared_mutex fs_mutex_;  // single global reader-writer lock (DR-004)
     SessionManager sessions_;
 
@@ -68,7 +94,7 @@ private:
     int listen_fd_ = -1;
     int wake_read_ = -1;
     int wake_write_ = -1;
-    bool listening_ = false;
+    std::atomic<bool> listening_{false};
 
     mutable std::mutex conn_mutex_;
     std::list<Conn> conns_;

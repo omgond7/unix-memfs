@@ -45,7 +45,7 @@ Result<InodeNumber> Filesystem::add_child(InodeNumber parent_ino, const std::str
     parent = table_.get(parent_ino);  // re-fetch: allocate may rehash the table
     parent->children.emplace(name, ino);
     parent->metadata.size = parent->children.size();
-    parent->metadata.modified_at = std::chrono::system_clock::now();
+    parent->metadata.modified_at = table_.now();
     return Result<InodeNumber>::ok(ino);
 }
 
@@ -67,7 +67,7 @@ Result<void> Filesystem::remove_child(InodeNumber parent_ino, const std::string&
     parent->children.erase(it);
     release_inode(child_ino);
     parent->metadata.size = parent->children.size();
-    parent->metadata.modified_at = std::chrono::system_clock::now();
+    parent->metadata.modified_at = table_.now();
     return Result<void>::ok();
 }
 
@@ -219,7 +219,7 @@ Result<std::vector<Filesystem::LsLongEntry>> Filesystem::ls_long(const std::stri
 Result<void> Filesystem::touch(const std::string& path, InodeNumber cwd_ino) {
     auto existing = resolve_path(path, cwd_ino);
     if (existing.is_ok()) {
-        table_.get(existing.value())->metadata.modified_at = std::chrono::system_clock::now();
+        table_.get(existing.value())->metadata.modified_at = table_.now();
         return Result<void>::ok();
     }
     if (existing.error() != Err::ERR_NOT_FOUND) return Result<void>::err(existing.error());
@@ -279,7 +279,7 @@ Result<void> Filesystem::rm_rf(const std::string& path, InodeNumber cwd_ino) {
     remove_subtree(ino.value());
     parent->children.erase(name);
     parent->metadata.size = parent->children.size();
-    parent->metadata.modified_at = std::chrono::system_clock::now();
+    parent->metadata.modified_at = table_.now();
     return Result<void>::ok();
 }
 
@@ -319,7 +319,7 @@ Result<void> Filesystem::check_new_size(const Inode& file, uint64_t new_size) co
 void Filesystem::commit_size(Inode& file, uint64_t new_size) {
     total_bytes_ = total_bytes_ - file.metadata.size + new_size;
     file.metadata.size = new_size;
-    file.metadata.modified_at = std::chrono::system_clock::now();
+    file.metadata.modified_at = table_.now();
 }
 
 Result<void> Filesystem::write_file(InodeNumber ino, const std::vector<uint8_t>& data) {
@@ -521,7 +521,7 @@ Result<void> Filesystem::mv(const std::string& src, const std::string& dst, Inod
     }
 
     // --- Commit: nothing below can fail ---
-    const Timestamp now = std::chrono::system_clock::now();
+    const Timestamp now = table_.now();
     if (replace_ino != INODE_INVALID) {
         Inode* np = table_.get(new_parent);
         np->children.erase(new_name);
@@ -541,6 +541,68 @@ Result<void> Filesystem::mv(const std::string& src, const std::string& dst, Inod
     Inode* moved = table_.get(src_ino);
     moved->metadata.name = new_name;
     moved->metadata.parent_ino = new_parent;
+    return R::ok();
+}
+
+}  // namespace minifs
+
+namespace minifs {
+
+Result<void> Filesystem::restore(InodeTable table) {
+    using R = Result<void>;
+    const auto& all = table.all();
+    const Inode* root = table.get(INODE_ROOT);
+    if (!root || root->metadata.type != InodeType::Directory || root->metadata.parent_ino != INODE_ROOT) {
+        return R::err(Err::ERR_DATA_CORRUPT);
+    }
+
+    uint64_t total_bytes = 0;
+    for (const auto& kv : all) {
+        const Inode& n = kv.second;
+        const InodeNumber ino = kv.first;
+        if (ino == INODE_INVALID || n.metadata.ino != ino || ino >= table.next_ino()) {
+            return R::err(Err::ERR_DATA_CORRUPT);
+        }
+        if (ino != INODE_ROOT) {
+            // Every non-root inode must be linked from its parent under its own name.
+            const Inode* parent = table.get(n.metadata.parent_ino);
+            if (!parent || parent->metadata.type != InodeType::Directory ||
+                !valid_entry_name(n.metadata.name)) {
+                return R::err(Err::ERR_DATA_CORRUPT);
+            }
+            auto link = parent->children.find(n.metadata.name);
+            if (link == parent->children.end() || link->second != ino) return R::err(Err::ERR_DATA_CORRUPT);
+        }
+        if (n.metadata.type == InodeType::Directory) {
+            if (!n.content.empty() || n.metadata.size != n.children.size()) return R::err(Err::ERR_DATA_CORRUPT);
+            for (const auto& child : n.children) {
+                const Inode* c = table.get(child.second);
+                if (!c || c->metadata.parent_ino != ino || c->metadata.name != child.first) {
+                    return R::err(Err::ERR_DATA_CORRUPT);
+                }
+            }
+        } else if (n.metadata.type == InodeType::File) {
+            if (!n.children.empty() || n.metadata.size != n.content.size()) return R::err(Err::ERR_DATA_CORRUPT);
+            total_bytes += n.content.size();
+        } else {
+            return R::err(Err::ERR_DATA_CORRUPT);
+        }
+    }
+
+    // Everything must be reachable from the root (rules out detached cycles).
+    std::vector<InodeNumber> stack{INODE_ROOT};
+    size_t visited = 0;
+    while (!stack.empty()) {
+        const Inode* n = table.get(stack.back());
+        stack.pop_back();
+        ++visited;
+        if (visited > all.size()) return R::err(Err::ERR_DATA_CORRUPT);
+        for (const auto& child : n->children) stack.push_back(child.second);
+    }
+    if (visited != all.size()) return R::err(Err::ERR_DATA_CORRUPT);
+
+    table_ = std::move(table);
+    total_bytes_ = total_bytes;
     return R::ok();
 }
 

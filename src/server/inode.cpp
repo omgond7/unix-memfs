@@ -4,15 +4,15 @@ namespace minifs {
 
 InodeNumber InodeTable::allocate(InodeType type, const std::string& name, InodeNumber parent) {
     const InodeNumber ino = next_ino_++;
-    const Timestamp now = std::chrono::system_clock::now();
+    const Timestamp now_ts = now();
 
     Inode node;
     node.metadata.ino = ino;
     node.metadata.type = type;
     node.metadata.name = name;
     node.metadata.size = 0;
-    node.metadata.created_at = now;
-    node.metadata.modified_at = now;
+    node.metadata.created_at = now_ts;
+    node.metadata.modified_at = now_ts;
     node.metadata.parent_ino = parent;
     inodes_.emplace(ino, std::move(node));
     return ino;
@@ -20,17 +20,27 @@ InodeNumber InodeTable::allocate(InodeType type, const std::string& name, InodeN
 
 bool InodeTable::create_root() {
     if (inodes_.count(INODE_ROOT) != 0) return false;
-    const Timestamp now = std::chrono::system_clock::now();
+    const Timestamp now_ts = now();
 
     Inode node;
     node.metadata.ino = INODE_ROOT;
     node.metadata.type = InodeType::Directory;
     node.metadata.name = "/";
-    node.metadata.created_at = now;
-    node.metadata.modified_at = now;
+    node.metadata.created_at = now_ts;
+    node.metadata.modified_at = now_ts;
     node.metadata.parent_ino = INODE_ROOT;
     inodes_.emplace(INODE_ROOT, std::move(node));
     return true;
+}
+
+Timestamp InodeTable::now() const {
+    if (fixed_time_) return *fixed_time_;
+    return std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
+}
+
+Inode& InodeTable::insert(Inode inode) {
+    const InodeNumber ino = inode.metadata.ino;
+    return inodes_[ino] = std::move(inode);
 }
 
 Inode* InodeTable::get(InodeNumber ino) {

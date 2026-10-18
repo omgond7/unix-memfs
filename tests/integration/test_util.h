@@ -21,16 +21,20 @@ class TestServer {
 public:
     explicit TestServer(const minifs::ResourceLimits& limits = minifs::ResourceLimits())
         : server_(limits) {
-        char tmpl[] = "/tmp/mfsXXXXXX";
-        const char* dir = ::mkdtemp(tmpl);
-        dir_ = dir ? dir : "";
-        path_ = dir_ + "/s.sock";
-        auto r = server_.listen(path_);
-        listening_ = r.is_ok();
-        if (listening_) thread_ = std::thread([this] { server_.accept_loop(); });
+        start();
+    }
+    // A persistent server. `io` (optional, e.g. a FaultIoEnv) must outlive it.
+    // If recovery fails the server is not started: check persistence_error().
+    explicit TestServer(const minifs::StorageConfig& storage, minifs::IoEnv* io = nullptr,
+                        const minifs::ResourceLimits& limits = minifs::ResourceLimits())
+        : server_(limits) {
+        auto p = server_.enable_persistence(storage, io, minifs::SyncMode::None);
+        persistence_error_ = p.is_ok() ? minifs::ErrorCode::OK : p.error();
+        if (p.is_ok()) start();
     }
     ~TestServer() { stop(); }
 
+    // Orderly shutdown (final checkpoint included). Idempotent.
     void stop() {
         if (stopped_) return;
         stopped_ = true;
@@ -41,10 +45,22 @@ public:
     }
 
     bool listening() const { return listening_; }
+    minifs::ErrorCode persistence_error() const { return persistence_error_; }
     const std::string& path() const { return path_; }
     minifs::Server& server() { return server_; }
 
 private:
+    void start() {
+        char tmpl[] = "/tmp/mfsXXXXXX";
+        const char* dir = ::mkdtemp(tmpl);
+        dir_ = dir ? dir : "";
+        path_ = dir_ + "/s.sock";
+        auto r = server_.listen(path_);
+        listening_ = r.is_ok();
+        if (listening_) thread_ = std::thread([this] { server_.accept_loop(); });
+    }
+
+    minifs::ErrorCode persistence_error_ = minifs::ErrorCode::OK;
     minifs::Server server_;
     std::string dir_, path_;
     std::thread thread_;

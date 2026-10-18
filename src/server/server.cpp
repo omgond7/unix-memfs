@@ -13,6 +13,8 @@
 #include <type_traits>
 
 #include "minifs/io_helpers.h"
+#include "minifs/mutation.h"
+#include "minifs/snapshot.h"
 
 namespace minifs {
 
@@ -46,11 +48,47 @@ Response from_void(const Result<void>& r) {
 }
 }  // namespace
 
-Server::Server(const ResourceLimits& limits) : fs_(limits) {}
+Server::Server(const ResourceLimits& limits) : limits_(limits), fs_(limits) {}
+
+Result<void> Server::enable_persistence(const StorageConfig& config, IoEnv* io, SyncMode sync) {
+    if (storage_ || listening_) return Result<void>::err(Err::ERR_INTERNAL);
+    if (!io) {
+        owned_io_ = std::make_unique<PosixIoEnv>(sync);
+        io = owned_io_.get();
+    }
+    auto engine = std::make_unique<StorageEngine>(*io, config);
+    auto recovered = engine->open(limits_);
+    if (recovered.is_err()) {
+        persistence_detail_ = engine->detail();
+        return Result<void>::err(recovered.error());
+    }
+    std::unique_lock<std::shared_mutex> lock(fs_mutex_);
+    fs_ = std::move(recovered.value().fs);
+    recovery_report_ = std::move(recovered.value().report);
+    storage_ = std::move(engine);
+    storage_closed_ = false;
+    return Result<void>::ok();
+}
+
+Result<std::vector<uint8_t>> Server::export_state() {
+    std::shared_lock<std::shared_mutex> lock(fs_mutex_);
+    return serialise_filesystem(fs_, storage_ ? storage_->last_seq() : 0);
+}
+
+// Final checkpoint so the next start is a quick snapshot load, then close the log.
+// A failed checkpoint is harmless: the WAL already holds everything.
+void Server::close_storage() {
+    std::unique_lock<std::shared_mutex> lock(fs_mutex_);
+    if (!storage_ || storage_closed_) return;
+    storage_closed_ = true;
+    storage_->checkpoint(fs_);
+    storage_->close();
+}
 
 Server::~Server() {
     shutdown();
     finish();
+    close_storage();
     if (wake_read_ >= 0) ::close(wake_read_);
     if (wake_write_ >= 0) {
         if (g_wake_fd == wake_write_) g_wake_fd = -1;
@@ -203,6 +241,7 @@ void Server::finish() {
         ::unlink(socket_path_.c_str());
     }
     listening_ = false;
+    close_storage();   // no client is running any more
 }
 
 // ---------------------------------------------------------------------------
@@ -309,20 +348,6 @@ void Server::handle_client(int fd) {
 // Dispatch
 // ---------------------------------------------------------------------------
 
-namespace {
-bool is_mutation(const Request& req) {
-    return std::visit(
-        [](const auto& r) {
-            using T = std::decay_t<decltype(r)>;
-            return std::is_same_v<T, MkdirRequest> || std::is_same_v<T, TouchRequest> ||
-                   std::is_same_v<T, RmRequest> || std::is_same_v<T, RmRfRequest> ||
-                   std::is_same_v<T, WriteRequest> || std::is_same_v<T, AppendRequest> ||
-                   std::is_same_v<T, TruncateRequest> || std::is_same_v<T, MvRequest>;
-        },
-        req);
-}
-}  // namespace
-
 Response Server::dispatch(const Request& req, Session& session) {
     // One global lock: exclusive for mutations, shared for everything else.
     // (cd only changes this session's own state, which no other thread touches.)
@@ -330,6 +355,9 @@ Response Server::dispatch(const Request& req, Session& session) {
     std::shared_lock<std::shared_mutex> read_lock(fs_mutex_, std::defer_lock);
     if (is_mutation(req)) {
         write_lock.lock();
+        // Log (and fsync) first, then apply: a mutation the client is told about is
+        // always recoverable, and a failed log write changes nothing.
+        return from_void(execute_mutation(fs_, storage_.get(), req, session.cwd()));
     } else {
         read_lock.lock();
     }
@@ -369,32 +397,18 @@ Response Server::dispatch(const Request& req, Session& session) {
                 }
                 session.set_cwd(ino.value());
                 return OkResponse{};
-            } else if constexpr (std::is_same_v<T, MkdirRequest>) {
-                return from_void(fs_.mkdir(r.path, cwd));
-            } else if constexpr (std::is_same_v<T, TouchRequest>) {
-                return from_void(fs_.touch(r.path, cwd));
-            } else if constexpr (std::is_same_v<T, RmRequest>) {
-                return from_void(fs_.rm(r.path, cwd));
-            } else if constexpr (std::is_same_v<T, RmRfRequest>) {
-                return from_void(fs_.rm_rf(r.path, cwd));
             } else if constexpr (std::is_same_v<T, StatRequest>) {
                 auto s = fs_.stat(r.path, cwd);
                 if (s.is_err()) return error_response(s.error());
                 const InodeMetadata& m = s.value();
                 return StatResponse{m.type, m.size, m.ino, m.created_at, m.modified_at};
-            } else if constexpr (std::is_same_v<T, WriteRequest>) {
-                return from_void(fs_.write_file(r.path, r.data, cwd));
             } else if constexpr (std::is_same_v<T, ReadRequest>) {
                 auto d = fs_.read_file(r.path, cwd);
                 if (d.is_err()) return error_response(d.error());
                 return ReadResponse{d.take_value()};
-            } else if constexpr (std::is_same_v<T, AppendRequest>) {
-                return from_void(fs_.append_file(r.path, r.data, cwd));
-            } else if constexpr (std::is_same_v<T, TruncateRequest>) {
-                return from_void(fs_.truncate_file(r.path, cwd));
             } else {
-                static_assert(std::is_same_v<T, MvRequest>, "unhandled request type");
-                return from_void(fs_.mv(r.src, r.dst, cwd));
+                // Mutations were handled above.
+                return error_response(Err::ERR_INTERNAL);
             }
         },
         req);

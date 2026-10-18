@@ -30,8 +30,9 @@ TEST(MultiClient, ThreeClientsSharedFS) {
 
     pid_t pid = 0;
     char arg0[] = "fsserver";
-    std::string arg1 = sock;
-    char* argv[] = {arg0, const_cast<char*>(arg1.c_str()), nullptr};
+    char arg1[] = "--memory-only";
+    std::string arg2 = sock;
+    char* argv[] = {arg0, arg1, const_cast<char*>(arg2.c_str()), nullptr};
     ASSERT_EQ(::posix_spawn(&pid, "./fsserver", nullptr, nullptr, argv, environ), 0);
 
     std::unique_ptr<Cli> c1;

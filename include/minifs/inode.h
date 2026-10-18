@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -64,9 +65,21 @@ public:
     size_t count() const { return inodes_.size(); }
     InodeNumber next_ino() const { return next_ino_; }
 
+    // Current time, truncated to whole microseconds (the persisted resolution,
+    // so memory and disk always agree). While a fixed time is set, that value is
+    // returned instead; WAL replay uses this to reproduce original timestamps.
+    Timestamp now() const;
+    void set_fixed_time(std::optional<Timestamp> t) { fixed_time_ = t; }
+
+    // Restoring from a snapshot.
+    const std::unordered_map<InodeNumber, Inode>& all() const { return inodes_; }
+    Inode& insert(Inode inode);  // stored under inode.metadata.ino
+    void set_next_ino(InodeNumber next) { next_ino_ = next; }
+
 private:
     std::unordered_map<InodeNumber, Inode> inodes_;
     InodeNumber next_ino_ = INODE_ROOT + 1;
+    std::optional<Timestamp> fixed_time_;
 };
 
 }  // namespace minifs

@@ -4,6 +4,7 @@
 #   all       build fsserver and fsclient
 #   test      build and run unit + integration tests (tests/unit, tests/integration)
 #   lint      run low-level I/O lint (scripts/lint_io.sh)
+#   crash-test  kill -9 / restart tests with the real binaries (scripts/test_crash_recovery.sh)
 #   asan      clean rebuild + tests with AddressSanitizer
 #   ubsan     clean rebuild + tests with UndefinedBehaviorSanitizer
 #   tsan      clean rebuild + tests with ThreadSanitizer (warns if unavailable)
@@ -68,7 +69,7 @@ ASAN_FLAGS  = -fsanitize=address -fno-omit-frame-pointer -g
 UBSAN_FLAGS = -fsanitize=undefined -fno-omit-frame-pointer -g
 TSAN_FLAGS  = -fsanitize=thread -fno-omit-frame-pointer -g
 
-.PHONY: all test clean lint bench sanitize asan ubsan tsan
+.PHONY: all test clean lint bench sanitize asan ubsan tsan crash-test
 
 all: fsserver fsclient
 
@@ -82,7 +83,7 @@ build/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
-$(TEST_OBJS): CPPFLAGS += $(GTEST_INC)
+$(TEST_OBJS): CPPFLAGS += $(GTEST_INC) -Itests/unit -Itests/integration
 
 $(TEST_BIN): $(TEST_OBJS) $(SERVER_LIB_OBJS) $(CLIENT_LIB_OBJS) $(COMMON_OBJS)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ $(GTEST_LIBS) $(LDLIBS) -o $@
@@ -93,6 +94,10 @@ test: all $(TEST_BIN)
 
 lint:
 	@./scripts/lint_io.sh
+
+# Real kill -9 / restart tests against the actual binaries (slower).
+crash-test: all
+	@./scripts/test_crash_recovery.sh
 
 bench:
 	@echo "bench: not yet configured (Gate 6)"
