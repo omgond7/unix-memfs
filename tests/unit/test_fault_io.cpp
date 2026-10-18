@@ -2,6 +2,7 @@
 
 #include <fcntl.h>
 
+#include <algorithm>
 #include "minifs/fault_io_env.h"
 #include "test_support.h"
 

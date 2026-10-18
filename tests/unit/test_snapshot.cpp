@@ -249,7 +249,9 @@ TEST(SnapshotFile, AtomicWriteSurvivesCrash) {
         EXPECT_EQ(slurp(dir.file(snapshot_file_name(5))), old_bytes) << "crash_at=" << crash_at;
         // The new name exists only if it is complete.
         Bytes new_file = slurp(dir.file(snapshot_file_name(6)));
-        if (!new_file.empty()) EXPECT_EQ(new_file, new_bytes) << "crash_at=" << crash_at;
+        if (!new_file.empty()) {
+            EXPECT_EQ(new_file, new_bytes) << "crash_at=" << crash_at;
+        }
     }
     EXPECT_GE(total_ops, 5);   // open, write, sync, rename, sync_dir
 }

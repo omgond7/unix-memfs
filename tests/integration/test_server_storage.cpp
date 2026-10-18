@@ -1,6 +1,7 @@
 // Server + storage engine integration (MFS-061).
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <thread>
 
@@ -132,8 +133,12 @@ TEST(ServerStorage, RelativePathsAreStoredAbsolute) {
         c.call(MvRequest{"src/main.c", "../top.c"});
         for (const WalRecord& r : wal_records(dir.path())) {
             auto m = decode_wal_payload(r.type, r.payload).value();
-            if (auto* mk = std::get_if<MkdirRequest>(&m.request)) EXPECT_EQ(mk->path[0], '/');
-            if (auto* mv = std::get_if<MvRequest>(&m.request)) { EXPECT_EQ(mv->src, "/proj/src/main.c"); }
+            if (auto* mk = std::get_if<MkdirRequest>(&m.request)) {
+                EXPECT_EQ(mk->path[0], '/');
+            }
+            if (auto* mv = std::get_if<MvRequest>(&m.request)) {
+                EXPECT_EQ(mv->src, "/proj/src/main.c");
+            }
         }
     }
     TestServer again(cfg(dir.path()));

@@ -163,7 +163,9 @@ TEST(CrashRecovery, CrashDuringSnapshotRename) {
         ASSERT_TRUE(after.is_ok()) << "crash op " << crash_op;
         const uint64_t used = after.value().engine->recovery_report().snapshot_seq;
         EXPECT_TRUE(used == 0 || used == 6) << "previous (0) or new (6) snapshot, got " << used;
-        if (crash_op == rename_op) EXPECT_EQ(used, 0u);       // rename never happened
+        if (crash_op == rename_op) {
+            EXPECT_EQ(used, 0u);       // rename never happened
+        }
         EXPECT_EQ(exact_state(after.value().fs), exact_state(live.fs));
     }
     // A rename that fails outright (no crash) leaves the old state and the log intact.

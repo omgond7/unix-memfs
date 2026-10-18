@@ -119,9 +119,13 @@ TEST(FilesystemDirs, ListChildrenPopulated) {
     ASSERT_TRUE(l.is_ok());
     ASSERT_EQ(l.value().size(), 2u);
     for (const auto& e : l.value()) {
-        if (e.name == "f") EXPECT_EQ(e.type, InodeType::File);
-        else if (e.name == "d") EXPECT_EQ(e.type, InodeType::Directory);
-        else ADD_FAILURE() << "unexpected entry " << e.name;
+        if (e.name == "f") {
+            EXPECT_EQ(e.type, InodeType::File);
+        } else if (e.name == "d") {
+            EXPECT_EQ(e.type, InodeType::Directory);
+        } else {
+            ADD_FAILURE() << "unexpected entry " << e.name;
+        }
     }
 }
 
