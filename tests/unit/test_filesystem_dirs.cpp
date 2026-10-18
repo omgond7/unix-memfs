@@ -135,3 +135,16 @@ TEST(FilesystemDirs, ListChildrenNotFound) {
     Filesystem fs;
     EXPECT_EQ(fs.list_children(999).error(), E::ERR_NOT_FOUND);
 }
+
+TEST(FilesystemDirs, PathOf) {
+    Filesystem fs;
+    EXPECT_EQ(fs.path_of(INODE_ROOT).value(), "/");
+    fs.mkdir("/a");
+    fs.mkdir("/a/b");
+    EXPECT_EQ(fs.path_of(fs.resolve_path("/a/b").value()).value(), "/a/b");
+    auto b = fs.resolve_path("/a/b").value();
+    fs.mv("/a", "/z");  // path follows renames
+    EXPECT_EQ(fs.path_of(b).value(), "/z/b");
+    fs.rm_rf("/z");
+    EXPECT_EQ(fs.path_of(b).error(), E::ERR_NOT_FOUND);
+}

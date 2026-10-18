@@ -88,6 +88,9 @@ public:
     Result<void> write_file_at(const std::string& path, uint64_t offset,
                                const std::vector<uint8_t>& data, InodeNumber cwd = INODE_ROOT);
 
+    // Absolute path of an inode ('/' for root). ERR_NOT_FOUND if it no longer exists.
+    Result<std::string> path_of(InodeNumber ino) const;
+
     // --- Commands ---
     // Metadata copy for any entry (directory size = number of children).
     Result<InodeMetadata> stat(const std::string& path, InodeNumber cwd_ino = INODE_ROOT) const;

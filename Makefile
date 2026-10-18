@@ -2,7 +2,7 @@
 #
 # Targets:
 #   all       build fsserver and fsclient
-#   test      build and run unit tests (tests/unit/*.cpp, Google Test)
+#   test      build and run unit + integration tests (tests/unit, tests/integration)
 #   lint      run low-level I/O lint (scripts/lint_io.sh)
 #   asan      clean rebuild + tests with AddressSanitizer
 #   ubsan     clean rebuild + tests with UndefinedBehaviorSanitizer
@@ -16,10 +16,10 @@
 #   RELEASE=1      build with -O2 -DNDEBUG instead of -g -O0
 #
 # Adding sources: any .cpp in src/common/ is compiled into both executables and
-# the test binary automatically. Server code (except main.cpp) is also linked
-# into the test binary. Add server-only code to src/server/ and
+# the test binary automatically. Server and client code (except main.cpp) is also
+# linked into the test binary. Add server-only code to src/server/ and
 # client-only code to src/client/ (main.cpp plus any other .cpp there).
-# Adding tests: create tests/unit/test_<module>.cpp; it is picked up
+# Adding tests: create tests/unit/test_<module>.cpp (or tests/integration/); it is picked up
 # automatically. Tests use Google Test (EXPECT_*, ASSERT_*).
 
 CXX ?= clang++
@@ -49,7 +49,7 @@ endif
 COMMON_SRCS = $(wildcard src/common/*.cpp)
 SERVER_SRCS = $(wildcard src/server/*.cpp)
 CLIENT_SRCS = $(wildcard src/client/*.cpp)
-TEST_SRCS   = $(wildcard tests/unit/*.cpp)
+TEST_SRCS   = $(wildcard tests/unit/*.cpp) $(wildcard tests/integration/*.cpp)
 
 COMMON_OBJS = $(patsubst %.cpp,build/%.o,$(COMMON_SRCS))
 SERVER_OBJS = $(patsubst %.cpp,build/%.o,$(SERVER_SRCS))
@@ -57,6 +57,7 @@ CLIENT_OBJS = $(patsubst %.cpp,build/%.o,$(CLIENT_SRCS))
 TEST_OBJS   = $(patsubst %.cpp,build/%.o,$(TEST_SRCS))
 # Server code under test: everything except the executable's main()
 SERVER_LIB_OBJS = $(filter-out build/src/server/main.o,$(SERVER_OBJS))
+CLIENT_LIB_OBJS = $(filter-out build/src/client/main.o,$(CLIENT_OBJS))
 TEST_BIN    = build/test_runner
 
 ALL_OBJS = $(COMMON_OBJS) $(SERVER_OBJS) $(CLIENT_OBJS) $(TEST_OBJS)
@@ -83,7 +84,7 @@ build/%.o: %.cpp
 
 $(TEST_OBJS): CPPFLAGS += $(GTEST_INC)
 
-$(TEST_BIN): $(TEST_OBJS) $(SERVER_LIB_OBJS) $(COMMON_OBJS)
+$(TEST_BIN): $(TEST_OBJS) $(SERVER_LIB_OBJS) $(CLIENT_LIB_OBJS) $(COMMON_OBJS)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ $(GTEST_LIBS) $(LDLIBS) -o $@
 
 test: $(TEST_BIN)

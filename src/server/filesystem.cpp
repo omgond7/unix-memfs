@@ -437,6 +437,21 @@ Result<InodeMetadata> Filesystem::stat(const std::string& path, InodeNumber cwd_
     return Result<InodeMetadata>::ok(table_.get(ino.value())->metadata);
 }
 
+Result<std::string> Filesystem::path_of(InodeNumber ino) const {
+    if (!table_.exists(ino)) return Result<std::string>::err(Err::ERR_NOT_FOUND);
+    std::vector<const std::string*> parts;
+    InodeNumber cur = ino;
+    while (cur != INODE_ROOT) {
+        const Inode* n = table_.get(cur);
+        if (!n) return Result<std::string>::err(Err::ERR_INTERNAL);
+        parts.push_back(&n->metadata.name);
+        cur = n->metadata.parent_ino;
+    }
+    std::string out;
+    for (auto it = parts.rbegin(); it != parts.rend(); ++it) out += "/" + **it;
+    return Result<std::string>::ok(out.empty() ? "/" : out);
+}
+
 bool Filesystem::is_ancestor(InodeNumber ancestor, InodeNumber descendant) const {
     InodeNumber cur = descendant;
     while (true) {
