@@ -120,6 +120,16 @@ void Server::shutdown() {
     }
 }
 
+size_t Server::active_connections() const {
+    std::lock_guard<std::mutex> lock(conn_mutex_);
+    return active_fds_.size();
+}
+
+size_t Server::connection_threads() const {
+    std::lock_guard<std::mutex> lock(conn_mutex_);
+    return conns_.size();
+}
+
 void Server::reap_finished() {
     std::lock_guard<std::mutex> lock(conn_mutex_);
     for (auto it = conns_.begin(); it != conns_.end();) {
@@ -218,8 +228,18 @@ bool send_response(int fd, uint32_t request_id, uint16_t req_opcode, const Respo
 }
 }  // namespace
 
+namespace {
+// Destroys the session however handle_client() exits.
+struct SessionGuard {
+    SessionManager& manager;
+    uint64_t id;
+    ~SessionGuard() { manager.destroy_session(id); }
+};
+}  // namespace
+
 void Server::handle_client(int fd) {
-    ClientState state;
+    Session& session = sessions_.create_session();
+    SessionGuard guard{sessions_, session.id()};
 
     // --- Handshake: the first frame must be a HELLO with a supported version ---
     {
@@ -280,7 +300,7 @@ void Server::handle_client(int fd) {
             return;
         }
         auto req = decode_request(h.opcode, frame.value().payload);
-        Response resp = req.is_err() ? error_response(req.error()) : dispatch(req.value(), state);
+        Response resp = req.is_err() ? error_response(req.error()) : dispatch(req.value(), session);
         if (!send_response(fd, h.request_id, h.opcode, resp)) return;
     }
 }
@@ -289,9 +309,33 @@ void Server::handle_client(int fd) {
 // Dispatch
 // ---------------------------------------------------------------------------
 
-Response Server::dispatch(const Request& req, ClientState& state) {
-    std::lock_guard<std::mutex> lock(fs_mutex_);
-    const InodeNumber cwd = state.cwd;
+namespace {
+bool is_mutation(const Request& req) {
+    return std::visit(
+        [](const auto& r) {
+            using T = std::decay_t<decltype(r)>;
+            return std::is_same_v<T, MkdirRequest> || std::is_same_v<T, TouchRequest> ||
+                   std::is_same_v<T, RmRequest> || std::is_same_v<T, RmRfRequest> ||
+                   std::is_same_v<T, WriteRequest> || std::is_same_v<T, AppendRequest> ||
+                   std::is_same_v<T, TruncateRequest> || std::is_same_v<T, MvRequest>;
+        },
+        req);
+}
+}  // namespace
+
+Response Server::dispatch(const Request& req, Session& session) {
+    // One global lock: exclusive for mutations, shared for everything else.
+    // (cd only changes this session's own state, which no other thread touches.)
+    std::unique_lock<std::shared_mutex> write_lock(fs_mutex_, std::defer_lock);
+    std::shared_lock<std::shared_mutex> read_lock(fs_mutex_, std::defer_lock);
+    if (is_mutation(req)) {
+        write_lock.lock();
+    } else {
+        read_lock.lock();
+    }
+    // The working directory is checked by the filesystem on every use: if another
+    // client deleted it, relative paths fail with ERR_CWD_DELETED (MFS-042).
+    const InodeNumber cwd = session.cwd();
 
     return std::visit(
         [&](const auto& r) -> Response {
@@ -323,7 +367,7 @@ Response Server::dispatch(const Request& req, ClientState& state) {
                 if (fs_.get_inode(ino.value())->metadata.type != InodeType::Directory) {
                     return error_response(Err::ERR_NOT_A_DIRECTORY);
                 }
-                state.cwd = ino.value();
+                session.set_cwd(ino.value());
                 return OkResponse{};
             } else if constexpr (std::is_same_v<T, MkdirRequest>) {
                 return from_void(fs_.mkdir(r.path, cwd));

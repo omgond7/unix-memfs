@@ -87,7 +87,8 @@ $(TEST_OBJS): CPPFLAGS += $(GTEST_INC)
 $(TEST_BIN): $(TEST_OBJS) $(SERVER_LIB_OBJS) $(CLIENT_LIB_OBJS) $(COMMON_OBJS)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ $(GTEST_LIBS) $(LDLIBS) -o $@
 
-test: $(TEST_BIN)
+# `all` is a prerequisite because some integration tests launch ./fsserver.
+test: all $(TEST_BIN)
 	./$(TEST_BIN)
 
 lint:

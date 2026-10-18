@@ -66,4 +66,40 @@ inline int connect_raw(const std::string& path) {
     return fd;
 }
 
+// A connected, handshaken client with terse helpers.
+struct Cli {
+    minifs::Client c;
+    explicit Cli(const std::string& path) {
+        if (c.connect(path).is_err() || c.handshake().is_err()) c.close();
+    }
+    explicit Cli(TestServer& ts) : Cli(ts.path()) {}
+    bool connected() const { return c.connected(); }
+
+    minifs::Response call(const minifs::Request& r) {
+        auto res = c.call(r);
+        if (res.is_err()) {
+            return minifs::ErrorResponse{res.error(), "transport: " + std::string(minifs::error_to_string(res.error()))};
+        }
+        return res.take_value();
+    }
+    // True if the request succeeded (any non-error response).
+    bool ok(const minifs::Request& r) { return !std::holds_alternative<minifs::ErrorResponse>(call(r)); }
+    // ErrorCode::OK on success, otherwise the error code.
+    minifs::ErrorCode err(const minifs::Request& r) {
+        auto resp = call(r);
+        if (auto* e = std::get_if<minifs::ErrorResponse>(&resp)) return e->code;
+        return minifs::ErrorCode::OK;
+    }
+    std::string pwd() {
+        auto r = call(minifs::PwdRequest{});
+        if (auto* p = std::get_if<minifs::PwdResponse>(&r)) return p->path;
+        return "<error>";
+    }
+    std::vector<std::string> ls(const std::string& path = "") {
+        auto r = call(minifs::LsRequest{path});
+        if (auto* l = std::get_if<minifs::LsResponse>(&r)) return l->entries;
+        return {"<error>"};
+    }
+};
+
 }  // namespace minifs_test

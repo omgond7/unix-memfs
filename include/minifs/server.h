@@ -3,20 +3,16 @@
 #include <list>
 #include <mutex>
 #include <set>
+#include <shared_mutex>
 #include <string>
 #include <thread>
 
 #include "minifs/error_codes.h"
 #include "minifs/filesystem.h"
 #include "minifs/protocol.h"
+#include "minifs/session.h"
 
 namespace minifs {
-
-// Per-connection state. Minimal for now (just the working directory); the
-// session layer (MFS-040/041) will grow from this.
-struct ClientState {
-    InodeNumber cwd = INODE_ROOT;
-};
 
 // Unix-domain-socket server owning one Filesystem shared by all connections.
 class Server {
@@ -34,15 +30,27 @@ public:
     // Thread-safe and idempotent; also safe to call before accept_loop().
     void shutdown();
 
-    // Serves one connection until it closes. Does not close `fd`.
+    // Serves one connection until it closes: creates a Session for it and
+    // destroys the Session when the connection ends, however it ends. Does not
+    // close `fd`.
     void handle_client(int fd);
-    // Executes one decoded request against the filesystem (serialised by a mutex).
-    Response dispatch(const Request& req, ClientState& state);
+    // Executes one decoded request on behalf of `session`. Read-only requests
+    // run under a shared lock, mutations under an exclusive one (DR-004).
+    Response dispatch(const Request& req, Session& session);
 
     // Routes SIGINT/SIGTERM to shutdown() of the most recently listen()ing server.
     static void install_signal_handlers();
 
     const std::string& socket_path() const { return socket_path_; }
+
+    // Introspection (thread-safe).
+    size_t session_count() const { return sessions_.active_count(); }
+    // Connections currently being served.
+    size_t active_connections() const;
+    // Handler threads not yet joined (finished ones are reaped on the next accept).
+    size_t connection_threads() const;
+    // The filesystem lock; exposed so tests can prove shared/exclusive behaviour.
+    std::shared_mutex& fs_mutex() { return fs_mutex_; }
 
 private:
     struct Conn {
@@ -53,7 +61,8 @@ private:
     void finish();
 
     Filesystem fs_;
-    std::mutex fs_mutex_;  // one big lock for now; shared_mutex arrives with MFS-043
+    std::shared_mutex fs_mutex_;  // single global reader-writer lock (DR-004)
+    SessionManager sessions_;
 
     std::string socket_path_;
     int listen_fd_ = -1;
@@ -61,7 +70,7 @@ private:
     int wake_write_ = -1;
     bool listening_ = false;
 
-    std::mutex conn_mutex_;
+    mutable std::mutex conn_mutex_;
     std::list<Conn> conns_;
     std::set<int> active_fds_;
 };
