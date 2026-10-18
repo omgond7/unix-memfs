@@ -1,0 +1,37 @@
+# Build artifacts
+build/
+*.o
+*.d
+*.a
+fsserver
+fsclient
+
+# Editor and IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Test artifacts
+*.log
+test_output/
+
+# Data files
+*.wal
+*.snapshot
+minifs_data/
+
+# Fuzzer artifacts
+crash-*
+corpus/
+
+# Coverage
+*.gcda
+*.gcno
+*.gcov
+coverage/
+
+# Local agent/planning documents (never published)
+docs/
