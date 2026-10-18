@@ -97,7 +97,11 @@ TEST(InodeTable, ParentInodeTracked) {
 }
 
 TEST(InodeTable, TimestampsAreReasonable) {
-    auto before = std::chrono::system_clock::now();
+    // Timestamps are floored to whole microseconds (the persisted resolution), so the
+    // lower bound must be floored too: on Linux system_clock has nanosecond precision
+    // and an unfloored `before` can exceed the stored value by a few hundred ns.
+    const auto before = std::chrono::time_point_cast<std::chrono::microseconds>(
+        std::chrono::system_clock::now());
     InodeTable t;
     auto ino = t.allocate(InodeType::File, "x", INODE_ROOT);
     auto after = std::chrono::system_clock::now();
