@@ -24,4 +24,8 @@ struct ParsedPath {
 // ERR_NAME_TOO_LONG.
 Result<ParsedPath> parse_path(const std::string& path);
 
+// Same, with explicit length limits.
+Result<ParsedPath> parse_path(const std::string& path, size_t max_path_length,
+                              size_t max_name_length);
+
 }  // namespace minifs

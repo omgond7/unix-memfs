@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "minifs/chunked_buffer.h"
 #include "minifs/error_codes.h"
 
 namespace minifs {
@@ -35,8 +36,8 @@ struct Inode {
     InodeMetadata metadata;
     // Directories only: name -> child inode number.
     std::unordered_map<std::string, InodeNumber> children;
-    // Files only: contents (populated by later tasks).
-    std::vector<uint8_t> content;
+    // Files only: binary-safe contents in 64 KiB chunks.
+    ChunkedBuffer content;
 };
 
 // Owns all inodes. Inode numbers are monotonically increasing and never reused.

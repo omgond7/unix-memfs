@@ -436,3 +436,67 @@ TEST(RmRf, RmRfParentOfCwdViaDotDot) {
     EXPECT_EQ(fs.resolve_path("/a").error(), E::ERR_NOT_FOUND);
     EXPECT_EQ(fs.resolve_path("x", b).error(), E::ERR_CWD_DELETED);
 }
+
+// --- stat (MFS-022) ---
+
+TEST(Stat, StatFile) {
+    Filesystem fs;
+    fs.touch("/f");
+    fs.write_file("/f", std::vector<uint8_t>(42, 1));
+    auto r = fs.stat("/f");
+    ASSERT_TRUE(r.is_ok());
+    EXPECT_EQ(r.value().type, InodeType::File);
+    EXPECT_EQ(r.value().size, 42u);
+    EXPECT_EQ(r.value().name, "f");
+    EXPECT_EQ(r.value().ino, fs.resolve_path("/f").value());
+    EXPECT_EQ(r.value().parent_ino, INODE_ROOT);
+}
+
+TEST(Stat, StatDirectory) {
+    Filesystem fs;
+    fs.mkdir("/d");
+    fs.touch("/d/a");
+    fs.touch("/d/b");
+    auto r = fs.stat("/d");
+    ASSERT_TRUE(r.is_ok());
+    EXPECT_EQ(r.value().type, InodeType::Directory);
+    EXPECT_EQ(r.value().size, 2u);
+}
+
+TEST(Stat, StatRoot) {
+    Filesystem fs;
+    auto r = fs.stat("/");
+    ASSERT_TRUE(r.is_ok());
+    EXPECT_EQ(r.value().ino, INODE_ROOT);
+    EXPECT_EQ(r.value().type, InodeType::Directory);
+    EXPECT_EQ(r.value().name, "/");
+}
+
+TEST(Stat, StatNotFound) {
+    Filesystem fs;
+    EXPECT_EQ(fs.stat("/nope").error(), E::ERR_NOT_FOUND);
+}
+
+TEST(Stat, StatRelative) {
+    Filesystem fs;
+    fs.mkdir("/a");
+    fs.touch("/a/f");
+    auto a = fs.resolve_path("/a").value();
+    auto r = fs.stat("f", a);
+    ASSERT_TRUE(r.is_ok());
+    EXPECT_EQ(r.value().name, "f");
+    EXPECT_TRUE(fs.stat(".", a).is_ok());
+    EXPECT_EQ(fs.stat("..", a).value().ino, INODE_ROOT);
+}
+
+TEST(Stat, StatAfterWrite) {
+    Filesystem fs;
+    fs.touch("/f");
+    EXPECT_EQ(fs.stat("/f").value().size, 0u);
+    fs.write_file("/f", {1, 2, 3});
+    EXPECT_EQ(fs.stat("/f").value().size, 3u);
+    fs.append_file("/f", {4});
+    EXPECT_EQ(fs.stat("/f").value().size, 4u);
+    fs.truncate_file("/f");
+    EXPECT_EQ(fs.stat("/f").value().size, 0u);
+}

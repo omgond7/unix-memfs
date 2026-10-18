@@ -4,6 +4,7 @@
 
 #include "minifs/error_codes.h"
 #include "minifs/inode.h"
+#include "minifs/limits.h"
 
 namespace minifs {
 
@@ -15,7 +16,8 @@ constexpr int MAX_RECURSION_DEPTH = 256;
 // inode number (used for relative paths).
 class Filesystem {
 public:
-    Filesystem();  // Creates the root directory
+    // Creates the root directory.
+    explicit Filesystem(const ResourceLimits& limits = ResourceLimits());
 
     struct DirEntry {
         std::string name;
@@ -63,7 +65,37 @@ public:
     Result<ResolvedParent> resolve_parent(const std::string& path,
                                           InodeNumber cwd_ino = INODE_ROOT) const;
 
+    // --- File contents (inode-based; binary-safe) ---
+    // Errors: ERR_NOT_FOUND, ERR_IS_A_DIRECTORY, ERR_RESOURCE_LIMIT.
+    Result<void> write_file(InodeNumber ino, const std::vector<uint8_t>& data);
+    Result<std::vector<uint8_t>> read_file(InodeNumber ino) const;
+    Result<void> append_file(InodeNumber ino, const std::vector<uint8_t>& data);
+    Result<void> truncate_file(InodeNumber ino);
+    // Offset-based I/O. Reads are clamped to the end of file; writes past the
+    // end extend the file, zero-filling the gap.
+    Result<std::vector<uint8_t>> read_file_at(InodeNumber ino, uint64_t offset, uint64_t length) const;
+    Result<void> write_file_at(InodeNumber ino, uint64_t offset, const std::vector<uint8_t>& data);
+
+    // --- File contents (path-based wrappers) ---
+    Result<void> write_file(const std::string& path, const std::vector<uint8_t>& data,
+                            InodeNumber cwd = INODE_ROOT);
+    Result<std::vector<uint8_t>> read_file(const std::string& path, InodeNumber cwd = INODE_ROOT) const;
+    Result<void> append_file(const std::string& path, const std::vector<uint8_t>& data,
+                             InodeNumber cwd = INODE_ROOT);
+    Result<void> truncate_file(const std::string& path, InodeNumber cwd = INODE_ROOT);
+    Result<std::vector<uint8_t>> read_file_at(const std::string& path, uint64_t offset,
+                                              uint64_t length, InodeNumber cwd = INODE_ROOT) const;
+    Result<void> write_file_at(const std::string& path, uint64_t offset,
+                               const std::vector<uint8_t>& data, InodeNumber cwd = INODE_ROOT);
+
     // --- Commands ---
+    // Metadata copy for any entry (directory size = number of children).
+    Result<InodeMetadata> stat(const std::string& path, InodeNumber cwd_ino = INODE_ROOT) const;
+    // Moves/renames. If dst is an existing directory, src moves into it; if dst
+    // is an existing file and src a file, dst is replaced. Inode numbers are
+    // preserved. A directory cannot move into itself or a descendant
+    // (ERR_INVALID_PATH).
+    Result<void> mv(const std::string& src, const std::string& dst, InodeNumber cwd_ino = INODE_ROOT);
     Result<void> mkdir(const std::string& path, InodeNumber cwd_ino = INODE_ROOT);
     // Empty path lists cwd_ino. Results sorted by name.
     Result<std::vector<LsEntry>> ls(const std::string& path, InodeNumber cwd_ino = INODE_ROOT) const;
@@ -77,7 +109,19 @@ public:
     // MAX_RECURSION_DEPTH.
     Result<void> rm_rf(const std::string& path, InodeNumber cwd_ino = INODE_ROOT);
 
+    // True if `ancestor` is `descendant` or lies on its parent chain.
+    bool is_ancestor(InodeNumber ancestor, InodeNumber descendant) const;
+    const ResourceLimits& limits() const { return limits_; }
+    // Sum of all file sizes, in bytes.
+    uint64_t total_size() const { return total_bytes_; }
+
 private:
+    Inode* file_inode(InodeNumber ino, ErrorCode* err);
+    const Inode* file_inode(InodeNumber ino, ErrorCode* err) const;
+    Result<void> check_new_size(const Inode& file, uint64_t new_size) const;
+    void commit_size(Inode& file, uint64_t new_size);
+    // Deallocates one inode, releasing its bytes from the total.
+    void release_inode(InodeNumber ino);
     Result<InodeNumber> walk(InodeNumber start, const std::vector<std::string>& components,
                              size_t count) const;
     Result<InodeNumber> start_inode(bool absolute, InodeNumber cwd_ino) const;
@@ -85,6 +129,8 @@ private:
     void remove_subtree(InodeNumber ino);
 
     InodeTable table_;
+    ResourceLimits limits_;
+    uint64_t total_bytes_ = 0;
 };
 
 }  // namespace minifs

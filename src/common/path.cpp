@@ -3,8 +3,13 @@
 namespace minifs {
 
 Result<ParsedPath> parse_path(const std::string& path) {
+    return parse_path(path, MAX_PATH_LENGTH, MAX_NAME_LENGTH);
+}
+
+Result<ParsedPath> parse_path(const std::string& path, size_t max_path_length,
+                              size_t max_name_length) {
     if (path.empty()) return Result<ParsedPath>::err(ErrorCode::ERR_INVALID_PATH);
-    if (path.size() > MAX_PATH_LENGTH) return Result<ParsedPath>::err(ErrorCode::ERR_PATH_TOO_LONG);
+    if (path.size() > max_path_length) return Result<ParsedPath>::err(ErrorCode::ERR_PATH_TOO_LONG);
     if (path.find('\0') != std::string::npos) {
         return Result<ParsedPath>::err(ErrorCode::ERR_INVALID_PATH);
     }
@@ -20,7 +25,7 @@ Result<ParsedPath> parse_path(const std::string& path) {
         pos = end + 1;
 
         if (comp.empty() || comp == ".") continue;
-        if (comp.size() > MAX_NAME_LENGTH) {
+        if (comp.size() > max_name_length) {
             return Result<ParsedPath>::err(ErrorCode::ERR_NAME_TOO_LONG);
         }
         if (comp == "..") {
