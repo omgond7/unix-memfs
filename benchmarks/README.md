@@ -19,6 +19,7 @@ python3 scripts/run_benchmarks.py --binary build-release/bench --repeats 5
 |---|---|---|
 | Direct | `fs_create`, `fs_read_random`, `fs_mixed` | The in-memory filesystem core alone: no sockets, no disk |
 | Protocol | `srv_create`, `srv_read_random`, `srv_mixed` | A real server and client over a Unix socket; latency is the client-observed round trip |
+| Transport | `srv_read_random`, `srv_read_tcp`, `srv_read_tls` | The same random-read workload over a Unix socket, plain TCP and mutual TLS (loopback) |
 | Durable | `srv_create_durable/{none,fsync,full}` | A persistent server (WAL append + sync on every mutation, checkpoint every 1000) at three sync levels |
 | Concurrency | `srv_concurrent_read/N`, `srv_concurrent_create/N` | N clients (1, 2, 4, 8), each with its own connection, started together |
 | Recovery | `recovery_wal`, `recovery_snapshot`, `recovery_snapshot_plus_wal` | Time for `StorageEngine::open()` to restore a data directory |
@@ -53,7 +54,7 @@ python3 scripts/run_benchmarks.py --binary build-release/bench --repeats 5
 
 - One machine, one session. Shared or busy machines add noise; the load average before and
   after the run is recorded in the report.
-- Everything is local (Unix domain socket): there is no real network latency or TLS.
+- Everything is local. `srv_read_random` uses a Unix domain socket; `srv_read_tcp` and `srv_read_tls` use loopback TCP and TLS, so they show protocol and encryption overhead but not real network latency.
 - Recovery runs read data that was written seconds earlier, so the OS page cache is warm.
 - `--sync full` means F_FULLFSYNC on macOS and fdatasync on Linux; what that costs depends
   entirely on the storage device.

@@ -1,0 +1,4797 @@
+{
+ "meta": {
+  "date_utc": "2026-10-19T03:57:35Z",
+  "hostname": "Oms-MacBook-Air.local",
+  "repeats": 3,
+  "quick": false,
+  "git": {
+   "commit": "edc7353102bafa132e62c6c89f641dfb413a3bf1",
+   "uncommitted_changes": false
+  },
+  "python": "3.14.7",
+  "loadavg_before": 1.67822265625,
+  "loadavg_after": 2.546875,
+  "binary": "build-release/bench"
+ },
+ "environment": {
+  "os": "Darwin 25.5.0",
+  "arch": "arm64",
+  "cpu": "Apple M4",
+  "cores": 10,
+  "ram_bytes": 17179869184,
+  "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+  "build": "optimised (-O2)",
+  "timer_resolution_ns": 41.0,
+  "timer_cost_ns": 12.511
+ },
+ "failures": [],
+ "workloads": [
+  {
+   "label": "fs_create",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "fs_create",
+   "description": "Sequential file creation (touch) directly on the in-memory filesystem, spread over 64 directories",
+   "params": {
+    "ops": 200000,
+    "warmup": 5000,
+    "files": 0,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "inode count 205065 == 1 root + 64 dirs + 205000 files",
+   "ops_per_run": 200000,
+   "peak_rss_bytes_max": 60358656,
+   "ops_per_sec": {
+    "median": 2787812.625,
+    "min": 2523420.496,
+    "max": 2790502.975,
+    "all": [
+     2790502.975,
+     2787812.625,
+     2523420.496
+    ]
+   },
+   "seconds": {
+    "median": 0.072,
+    "all": [
+     0.072,
+     0.072,
+     0.079
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 0.166,
+     "min": 0.125,
+     "max": 0.166
+    },
+    "p50": {
+     "median": 0.292,
+     "min": 0.291,
+     "max": 0.292
+    },
+    "p95": {
+     "median": 0.458,
+     "min": 0.417,
+     "max": 0.584
+    },
+    "p99": {
+     "median": 1.084,
+     "min": 1.084,
+     "max": 1.167
+    },
+    "max": {
+     "median": 1498.791,
+     "min": 1484.333,
+     "max": 1672.5
+    },
+    "mean": {
+     "median": 0.332,
+     "min": 0.332,
+     "max": 0.369
+    }
+   },
+   "latency_samples_per_run": 200000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "fs_read_random",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "fs_read_random",
+   "description": "Random whole-file reads (128 bytes) from a pre-populated in-memory filesystem",
+   "params": {
+    "ops": 500000,
+    "warmup": 5000,
+    "files": 20000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "every read returned the exact bytes written (500000 of 500000 checked)",
+   "ops_per_run": 500000,
+   "peak_rss_bytes_max": 15220736,
+   "ops_per_sec": {
+    "median": 2540403.001,
+    "min": 2480510.419,
+    "max": 2602449.782,
+    "all": [
+     2602449.782,
+     2480510.419,
+     2540403.001
+    ]
+   },
+   "seconds": {
+    "median": 0.197,
+    "all": [
+     0.192,
+     0.202,
+     0.197
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 0.083,
+     "min": 0.042,
+     "max": 0.083
+    },
+    "p50": {
+     "median": 0.167,
+     "min": 0.167,
+     "max": 0.167
+    },
+    "p95": {
+     "median": 0.292,
+     "min": 0.25,
+     "max": 0.334
+    },
+    "p99": {
+     "median": 0.417,
+     "min": 0.375,
+     "max": 0.584
+    },
+    "max": {
+     "median": 35.417,
+     "min": 24.75,
+     "max": 42.291
+    },
+    "mean": {
+     "median": 0.18,
+     "min": 0.17,
+     "max": 0.19
+    }
+   },
+   "latency_samples_per_run": 500000,
+   "metrics": {
+    "mib_per_sec_payload": {
+     "median": 310.108,
+     "all": [
+      317.682,
+      302.797,
+      310.108
+     ]
+    }
+   },
+   "notes": {}
+  },
+  {
+   "label": "fs_mixed",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "fs_mixed",
+   "description": "Mixed workload on the in-memory filesystem: 70% reads, 15% overwrites, 10% creates, 5% stat",
+   "params": {
+    "ops": 300000,
+    "warmup": 5000,
+    "files": 10000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "all 10000 pre-populated files hold their last-written content (0 wrong); inode count 40504 == 40504",
+   "ops_per_run": 300000,
+   "peak_rss_bytes_max": 19234816,
+   "ops_per_sec": {
+    "median": 2551909.193,
+    "min": 2543367.058,
+    "max": 2564782.122,
+    "all": [
+     2543367.058,
+     2551909.193,
+     2564782.122
+    ]
+   },
+   "seconds": {
+    "median": 0.118,
+    "all": [
+     0.118,
+     0.118,
+     0.117
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 0.042,
+     "min": 0.041,
+     "max": 0.083
+    },
+    "p50": {
+     "median": 0.208,
+     "min": 0.208,
+     "max": 0.208
+    },
+    "p95": {
+     "median": 0.292,
+     "min": 0.292,
+     "max": 0.292
+    },
+    "p99": {
+     "median": 0.416,
+     "min": 0.375,
+     "max": 0.417
+    },
+    "max": {
+     "median": 216.917,
+     "min": 162.708,
+     "max": 233.292
+    },
+    "mean": {
+     "median": 0.209,
+     "min": 0.206,
+     "max": 0.211
+    }
+   },
+   "latency_samples_per_run": 300000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_create",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_create",
+   "description": "File creation through the protocol on a memory-only server (one client, one request at a time)",
+   "params": {
+    "ops": 20000,
+    "warmup": 500,
+    "files": 0,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "server counted 20564 mutations (expected 20564), 20565 inodes (expected 20565), 0 error responses",
+   "ops_per_run": 20000,
+   "peak_rss_bytes_max": 8421376,
+   "ops_per_sec": {
+    "median": 124932.849,
+    "min": 123277.898,
+    "max": 125178.542,
+    "all": [
+     123277.898,
+     125178.542,
+     124932.849
+    ]
+   },
+   "seconds": {
+    "median": 0.16,
+    "all": [
+     0.162,
+     0.16,
+     0.16
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 4.0,
+     "min": 3.959,
+     "max": 4.167
+    },
+    "p50": {
+     "median": 8.167,
+     "min": 8.167,
+     "max": 8.208
+    },
+    "p95": {
+     "median": 8.875,
+     "min": 8.792,
+     "max": 9.083
+    },
+    "p99": {
+     "median": 10.458,
+     "min": 10.292,
+     "max": 10.875
+    },
+    "max": {
+     "median": 143.417,
+     "min": 60.958,
+     "max": 164.75
+    },
+    "mean": {
+     "median": 7.949,
+     "min": 7.934,
+     "max": 8.058
+    }
+   },
+   "latency_samples_per_run": 20000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_read_random",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_read_random",
+   "description": "Random whole-file reads (128 bytes) through the protocol, one client, over a Unix domain socket",
+   "params": {
+    "ops": 50000,
+    "warmup": 1000,
+    "files": 5000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "every response held exactly the bytes written (50000 of 50000)",
+   "ops_per_run": 50000,
+   "peak_rss_bytes_max": 5144576,
+   "ops_per_sec": {
+    "median": 116509.424,
+    "min": 116024.614,
+    "max": 116572.953,
+    "all": [
+     116509.424,
+     116572.953,
+     116024.614
+    ]
+   },
+   "seconds": {
+    "median": 0.429,
+    "all": [
+     0.429,
+     0.429,
+     0.431
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 4.083,
+     "min": 4.083,
+     "max": 4.083
+    },
+    "p50": {
+     "median": 8.25,
+     "min": 8.25,
+     "max": 8.333
+    },
+    "p95": {
+     "median": 9.042,
+     "min": 9.041,
+     "max": 9.125
+    },
+    "p99": {
+     "median": 10.667,
+     "min": 10.459,
+     "max": 10.75
+    },
+    "max": {
+     "median": 84.542,
+     "min": 42.708,
+     "max": 113.25
+    },
+    "mean": {
+     "median": 8.276,
+     "min": 8.276,
+     "max": 8.308
+    }
+   },
+   "latency_samples_per_run": 50000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_read_tcp",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_read_tcp",
+   "description": "Random whole-file reads (128 bytes) through the protocol, one client, over plain TCP on loopback",
+   "params": {
+    "ops": 50000,
+    "warmup": 1000,
+    "files": 5000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "every response held exactly the bytes written (50000 of 50000)",
+   "ops_per_run": 50000,
+   "peak_rss_bytes_max": 5242880,
+   "ops_per_sec": {
+    "median": 69144.391,
+    "min": 66502.653,
+    "max": 69966.219,
+    "all": [
+     69144.391,
+     69966.219,
+     66502.653
+    ]
+   },
+   "seconds": {
+    "median": 0.723,
+    "all": [
+     0.723,
+     0.715,
+     0.752
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 9.792,
+     "min": 9.667,
+     "max": 9.875
+    },
+    "p50": {
+     "median": 14.375,
+     "min": 14.25,
+     "max": 14.625
+    },
+    "p95": {
+     "median": 17.0,
+     "min": 16.625,
+     "max": 17.625
+    },
+    "p99": {
+     "median": 19.667,
+     "min": 19.417,
+     "max": 24.917
+    },
+    "max": {
+     "median": 155.166,
+     "min": 91.833,
+     "max": 938.458
+    },
+    "mean": {
+     "median": 14.141,
+     "min": 13.976,
+     "max": 14.695
+    }
+   },
+   "latency_samples_per_run": 50000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_read_tls",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_read_tls",
+   "description": "Random whole-file reads (128 bytes) through the protocol, one client, over TCP + mutual TLS on loopback",
+   "params": {
+    "ops": 50000,
+    "warmup": 1000,
+    "files": 5000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "every response held exactly the bytes written (50000 of 50000)",
+   "ops_per_run": 50000,
+   "peak_rss_bytes_max": 10502144,
+   "ops_per_sec": {
+    "median": 53054.275,
+    "min": 52684.76,
+    "max": 53227.694,
+    "all": [
+     52684.76,
+     53227.694,
+     53054.275
+    ]
+   },
+   "seconds": {
+    "median": 0.942,
+    "all": [
+     0.949,
+     0.939,
+     0.942
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 13.0,
+     "min": 12.75,
+     "max": 13.583
+    },
+    "p50": {
+     "median": 18.125,
+     "min": 18.041,
+     "max": 18.125
+    },
+    "p95": {
+     "median": 20.834,
+     "min": 20.833,
+     "max": 21.334
+    },
+    "p99": {
+     "median": 23.5,
+     "min": 23.292,
+     "max": 26.917
+    },
+    "max": {
+     "median": 203.042,
+     "min": 170.334,
+     "max": 265.166
+    },
+    "mean": {
+     "median": 18.517,
+     "min": 18.459,
+     "max": 18.659
+    }
+   },
+   "latency_samples_per_run": 50000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_mixed",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_mixed",
+   "description": "Mixed workload through the protocol (70% read, 15% overwrite, 10% create, 5% stat), one client, memory-only server",
+   "params": {
+    "ops": 30000,
+    "warmup": 1000,
+    "files": 5000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "all 5000 files hold their last-written content (0 wrong); server reports 8124 inodes (expected 8124) and 0 error responses",
+   "ops_per_run": 30000,
+   "peak_rss_bytes_max": 6406144,
+   "ops_per_sec": {
+    "median": 116798.874,
+    "min": 115084.97,
+    "max": 117383.675,
+    "all": [
+     116798.874,
+     117383.675,
+     115084.97
+    ]
+   },
+   "seconds": {
+    "median": 0.257,
+    "all": [
+     0.257,
+     0.256,
+     0.261
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 4.167,
+     "min": 4.083,
+     "max": 4.25
+    },
+    "p50": {
+     "median": 8.25,
+     "min": 8.209,
+     "max": 8.25
+    },
+    "p95": {
+     "median": 9.083,
+     "min": 9.0,
+     "max": 9.417
+    },
+    "p99": {
+     "median": 10.583,
+     "min": 10.458,
+     "max": 11.584
+    },
+    "max": {
+     "median": 150.208,
+     "min": 64.333,
+     "max": 3234.0
+    },
+    "mean": {
+     "median": 8.258,
+     "min": 8.219,
+     "max": 8.384
+    }
+   },
+   "latency_samples_per_run": 30000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_create_durable/none",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_create_durable",
+   "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: none",
+   "params": {
+    "ops": 5000,
+    "warmup": 100,
+    "files": 0,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "server logged 5164 WAL records (expected 5164); after a restart from disk the filesystem has 5165 inodes (expected 5165)",
+   "ops_per_run": 5000,
+   "peak_rss_bytes_max": 6914048,
+   "ops_per_sec": {
+    "median": 110336.914,
+    "min": 108412.444,
+    "max": 110626.608,
+    "all": [
+     110336.914,
+     108412.444,
+     110626.608
+    ]
+   },
+   "seconds": {
+    "median": 0.045,
+    "all": [
+     0.045,
+     0.046,
+     0.045
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 6.583,
+     "min": 6.416,
+     "max": 6.666
+    },
+    "p50": {
+     "median": 7.583,
+     "min": 7.458,
+     "max": 7.667
+    },
+    "p95": {
+     "median": 9.25,
+     "min": 8.958,
+     "max": 9.5
+    },
+    "p99": {
+     "median": 12.167,
+     "min": 11.333,
+     "max": 12.667
+    },
+    "max": {
+     "median": 2164.5,
+     "min": 2116.375,
+     "max": 2192.584
+    },
+    "mean": {
+     "median": 9.025,
+     "min": 9.009,
+     "max": 9.192
+    }
+   },
+   "latency_samples_per_run": 5000,
+   "metrics": {
+    "checkpoints_completed": {
+     "median": 5.0,
+     "all": [
+      5.0,
+      5.0,
+      5.0
+     ]
+    }
+   },
+   "notes": {}
+  },
+  {
+   "label": "srv_create_durable/fsync",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_create_durable",
+   "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: fsync",
+   "params": {
+    "ops": 3000,
+    "warmup": 100,
+    "files": 0,
+    "clients": 1,
+    "seed": 1,
+    "sync": "fsync",
+    "data_bytes": 128
+   },
+   "verification": "server logged 3164 WAL records (expected 3164); after a restart from disk the filesystem has 3165 inodes (expected 3165)",
+   "ops_per_run": 3000,
+   "peak_rss_bytes_max": 5210112,
+   "ops_per_sec": {
+    "median": 42266.568,
+    "min": 42097.238,
+    "max": 43461.228,
+    "all": [
+     42266.568,
+     42097.238,
+     43461.228
+    ]
+   },
+   "seconds": {
+    "median": 0.071,
+    "all": [
+     0.071,
+     0.071,
+     0.069
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 17.209,
+     "min": 17.125,
+     "max": 17.25
+    },
+    "p50": {
+     "median": 22.417,
+     "min": 21.5,
+     "max": 22.542
+    },
+    "p95": {
+     "median": 27.292,
+     "min": 27.292,
+     "max": 28.833
+    },
+    "p99": {
+     "median": 32.083,
+     "min": 31.833,
+     "max": 33.875
+    },
+    "max": {
+     "median": 1365.167,
+     "min": 1355.292,
+     "max": 1383.833
+    },
+    "mean": {
+     "median": 23.628,
+     "min": 22.979,
+     "max": 23.723
+    }
+   },
+   "latency_samples_per_run": 3000,
+   "metrics": {
+    "checkpoints_completed": {
+     "median": 3.0,
+     "all": [
+      3.0,
+      3.0,
+      3.0
+     ]
+    }
+   },
+   "notes": {}
+  },
+  {
+   "label": "srv_create_durable/full",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_create_durable",
+   "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: full",
+   "params": {
+    "ops": 300,
+    "warmup": 20,
+    "files": 0,
+    "clients": 1,
+    "seed": 1,
+    "sync": "full",
+    "data_bytes": 128
+   },
+   "verification": "server logged 384 WAL records (expected 384); after a restart from disk the filesystem has 385 inodes (expected 385)",
+   "ops_per_run": 300,
+   "peak_rss_bytes_max": 2785280,
+   "ops_per_sec": {
+    "median": 257.977,
+    "min": 256.434,
+    "max": 258.407,
+    "all": [
+     256.434,
+     257.977,
+     258.407
+    ]
+   },
+   "seconds": {
+    "median": 1.163,
+    "all": [
+     1.17,
+     1.163,
+     1.161
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 2846.167,
+     "min": 1646.791,
+     "max": 2898.958
+    },
+    "p50": {
+     "median": 3992.208,
+     "min": 3988.084,
+     "max": 3993.333
+    },
+    "p95": {
+     "median": 4071.625,
+     "min": 4059.584,
+     "max": 4099.042
+    },
+    "p99": {
+     "median": 4177.917,
+     "min": 4097.75,
+     "max": 6012.833
+    },
+    "max": {
+     "median": 9566.708,
+     "min": 8980.042,
+     "max": 10485.125
+    },
+    "mean": {
+     "median": 3875.578,
+     "min": 3868.886,
+     "max": 3898.755
+    }
+   },
+   "latency_samples_per_run": 300,
+   "metrics": {
+    "checkpoints_completed": {
+     "median": 0.0,
+     "all": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "notes": {}
+  },
+  {
+   "label": "srv_concurrent_read/1",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_concurrent_read",
+   "description": "Random reads from 1 concurrent clients (each with its own connection), memory-only server",
+   "params": {
+    "ops": 20000,
+    "warmup": 0,
+    "files": 5000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "every one of the 20000 reads (1 clients x 20000) returned exactly the bytes written",
+   "ops_per_run": 20000,
+   "peak_rss_bytes_max": 5062656,
+   "ops_per_sec": {
+    "median": 116208.466,
+    "min": 115947.098,
+    "max": 116957.753,
+    "all": [
+     116208.466,
+     116957.753,
+     115947.098
+    ]
+   },
+   "seconds": {
+    "median": 0.172,
+    "all": [
+     0.172,
+     0.171,
+     0.172
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 4.084,
+     "min": 4.041,
+     "max": 4.209
+    },
+    "p50": {
+     "median": 8.291,
+     "min": 8.209,
+     "max": 8.292
+    },
+    "p95": {
+     "median": 9.166,
+     "min": 9.042,
+     "max": 9.167
+    },
+    "p99": {
+     "median": 10.834,
+     "min": 10.583,
+     "max": 11.834
+    },
+    "max": {
+     "median": 41.292,
+     "min": 24.291,
+     "max": 98.166
+    },
+    "mean": {
+     "median": 8.289,
+     "min": 8.229,
+     "max": 8.306
+    }
+   },
+   "latency_samples_per_run": 20000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_concurrent_read/2",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_concurrent_read",
+   "description": "Random reads from 2 concurrent clients (each with its own connection), memory-only server",
+   "params": {
+    "ops": 20000,
+    "warmup": 0,
+    "files": 5000,
+    "clients": 2,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "every one of the 40000 reads (2 clients x 20000) returned exactly the bytes written",
+   "ops_per_run": 40000,
+   "peak_rss_bytes_max": 5554176,
+   "ops_per_sec": {
+    "median": 201187.889,
+    "min": 200933.714,
+    "max": 201978.08,
+    "all": [
+     200933.714,
+     201978.08,
+     201187.889
+    ]
+   },
+   "seconds": {
+    "median": 0.199,
+    "all": [
+     0.199,
+     0.198,
+     0.199
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 4.875,
+     "min": 4.5,
+     "max": 5.5
+    },
+    "p50": {
+     "median": 9.541,
+     "min": 9.459,
+     "max": 9.583
+    },
+    "p95": {
+     "median": 11.417,
+     "min": 11.375,
+     "max": 11.458
+    },
+    "p99": {
+     "median": 13.667,
+     "min": 13.083,
+     "max": 14.542
+    },
+    "max": {
+     "median": 59.667,
+     "min": 54.292,
+     "max": 119.166
+    },
+    "mean": {
+     "median": 9.646,
+     "min": 9.61,
+     "max": 9.66
+    }
+   },
+   "latency_samples_per_run": 40000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_concurrent_read/4",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_concurrent_read",
+   "description": "Random reads from 4 concurrent clients (each with its own connection), memory-only server",
+   "params": {
+    "ops": 20000,
+    "warmup": 0,
+    "files": 5000,
+    "clients": 4,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "every one of the 80000 reads (4 clients x 20000) returned exactly the bytes written",
+   "ops_per_run": 80000,
+   "peak_rss_bytes_max": 6635520,
+   "ops_per_sec": {
+    "median": 195522.016,
+    "min": 182719.825,
+    "max": 196959.499,
+    "all": [
+     182719.825,
+     196959.499,
+     195522.016
+    ]
+   },
+   "seconds": {
+    "median": 0.409,
+    "all": [
+     0.438,
+     0.406,
+     0.409
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 6.417,
+     "min": 6.125,
+     "max": 7.084
+    },
+    "p50": {
+     "median": 16.208,
+     "min": 16.125,
+     "max": 16.709
+    },
+    "p95": {
+     "median": 41.166,
+     "min": 40.458,
+     "max": 42.167
+    },
+    "p99": {
+     "median": 51.208,
+     "min": 50.333,
+     "max": 53.084
+    },
+    "max": {
+     "median": 88.792,
+     "min": 86.459,
+     "max": 9166.0
+    },
+    "mean": {
+     "median": 20.094,
+     "min": 19.908,
+     "max": 21.35
+    }
+   },
+   "latency_samples_per_run": 80000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_concurrent_read/8",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_concurrent_read",
+   "description": "Random reads from 8 concurrent clients (each with its own connection), memory-only server",
+   "params": {
+    "ops": 20000,
+    "warmup": 0,
+    "files": 5000,
+    "clients": 8,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "every one of the 160000 reads (8 clients x 20000) returned exactly the bytes written",
+   "ops_per_run": 160000,
+   "peak_rss_bytes_max": 8699904,
+   "ops_per_sec": {
+    "median": 128493.72,
+    "min": 128287.595,
+    "max": 129101.945,
+    "all": [
+     128493.72,
+     129101.945,
+     128287.595
+    ]
+   },
+   "seconds": {
+    "median": 1.245,
+    "all": [
+     1.245,
+     1.239,
+     1.247
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 5.458,
+     "min": 4.417,
+     "max": 5.667
+    },
+    "p50": {
+     "median": 60.75,
+     "min": 60.625,
+     "max": 61.542
+    },
+    "p95": {
+     "median": 77.042,
+     "min": 75.708,
+     "max": 78.75
+    },
+    "p99": {
+     "median": 94.333,
+     "min": 88.75,
+     "max": 96.834
+    },
+    "max": {
+     "median": 1721.083,
+     "min": 684.042,
+     "max": 4712.084
+    },
+    "mean": {
+     "median": 60.839,
+     "min": 60.837,
+     "max": 61.385
+    }
+   },
+   "latency_samples_per_run": 160000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_concurrent_create/1",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_concurrent_create",
+   "description": "File creation from 1 concurrent clients (one directory each), memory-only server",
+   "params": {
+    "ops": 5000,
+    "warmup": 0,
+    "files": 0,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "server reports 5002 inodes (expected 5002)",
+   "ops_per_run": 5000,
+   "peak_rss_bytes_max": 3915776,
+   "ops_per_sec": {
+    "median": 127668.674,
+    "min": 124532.226,
+    "max": 128211.976,
+    "all": [
+     124532.226,
+     128211.976,
+     127668.674
+    ]
+   },
+   "seconds": {
+    "median": 0.039,
+    "all": [
+     0.04,
+     0.039,
+     0.039
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 4.333,
+     "min": 4.208,
+     "max": 4.667
+    },
+    "p50": {
+     "median": 7.959,
+     "min": 7.958,
+     "max": 8.041
+    },
+    "p95": {
+     "median": 8.666,
+     "min": 8.625,
+     "max": 8.916
+    },
+    "p99": {
+     "median": 10.292,
+     "min": 10.125,
+     "max": 10.834
+    },
+    "max": {
+     "median": 31.416,
+     "min": 29.417,
+     "max": 40.417
+    },
+    "mean": {
+     "median": 7.765,
+     "min": 7.735,
+     "max": 7.968
+    }
+   },
+   "latency_samples_per_run": 5000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_concurrent_create/2",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_concurrent_create",
+   "description": "File creation from 2 concurrent clients (one directory each), memory-only server",
+   "params": {
+    "ops": 5000,
+    "warmup": 0,
+    "files": 0,
+    "clients": 2,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "server reports 10003 inodes (expected 10003)",
+   "ops_per_run": 10000,
+   "peak_rss_bytes_max": 5423104,
+   "ops_per_sec": {
+    "median": 205104.19,
+    "min": 203709.032,
+    "max": 206946.858,
+    "all": [
+     203709.032,
+     206946.858,
+     205104.19
+    ]
+   },
+   "seconds": {
+    "median": 0.049,
+    "all": [
+     0.049,
+     0.048,
+     0.049
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 5.792,
+     "min": 5.667,
+     "max": 5.875
+    },
+    "p50": {
+     "median": 9.5,
+     "min": 9.459,
+     "max": 9.5
+    },
+    "p95": {
+     "median": 11.75,
+     "min": 11.667,
+     "max": 11.875
+    },
+    "p99": {
+     "median": 14.916,
+     "min": 14.625,
+     "max": 17.083
+    },
+    "max": {
+     "median": 60.75,
+     "min": 43.458,
+     "max": 72.375
+    },
+    "mean": {
+     "median": 9.687,
+     "min": 9.607,
+     "max": 9.759
+    }
+   },
+   "latency_samples_per_run": 10000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_concurrent_create/4",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_concurrent_create",
+   "description": "File creation from 4 concurrent clients (one directory each), memory-only server",
+   "params": {
+    "ops": 5000,
+    "warmup": 0,
+    "files": 0,
+    "clients": 4,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "server reports 20005 inodes (expected 20005)",
+   "ops_per_run": 20000,
+   "peak_rss_bytes_max": 8503296,
+   "ops_per_sec": {
+    "median": 187390.274,
+    "min": 185680.19,
+    "max": 191986.176,
+    "all": [
+     185680.19,
+     191986.176,
+     187390.274
+    ]
+   },
+   "seconds": {
+    "median": 0.107,
+    "all": [
+     0.108,
+     0.104,
+     0.107
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 5.959,
+     "min": 5.833,
+     "max": 6.125
+    },
+    "p50": {
+     "median": 17.375,
+     "min": 16.875,
+     "max": 17.584
+    },
+    "p95": {
+     "median": 42.625,
+     "min": 42.166,
+     "max": 43.166
+    },
+    "p99": {
+     "median": 54.042,
+     "min": 53.708,
+     "max": 54.25
+    },
+    "max": {
+     "median": 133.5,
+     "min": 131.583,
+     "max": 167.875
+    },
+    "mean": {
+     "median": 21.212,
+     "min": 20.75,
+     "max": 21.36
+    }
+   },
+   "latency_samples_per_run": 20000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "srv_concurrent_create/8",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "srv_concurrent_create",
+   "description": "File creation from 8 concurrent clients (one directory each), memory-only server",
+   "params": {
+    "ops": 5000,
+    "warmup": 0,
+    "files": 0,
+    "clients": 8,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "server reports 40009 inodes (expected 40009)",
+   "ops_per_run": 40000,
+   "peak_rss_bytes_max": 14696448,
+   "ops_per_sec": {
+    "median": 127007.177,
+    "min": 126466.401,
+    "max": 127703.778,
+    "all": [
+     126466.401,
+     127007.177,
+     127703.778
+    ]
+   },
+   "seconds": {
+    "median": 0.315,
+    "all": [
+     0.316,
+     0.315,
+     0.313
+    ]
+   },
+   "latency_us": {
+    "min": {
+     "median": 7.209,
+     "min": 5.959,
+     "max": 7.458
+    },
+    "p50": {
+     "median": 62.208,
+     "min": 61.667,
+     "max": 62.542
+    },
+    "p95": {
+     "median": 79.917,
+     "min": 79.333,
+     "max": 81.042
+    },
+    "p99": {
+     "median": 95.75,
+     "min": 94.333,
+     "max": 99.208
+    },
+    "max": {
+     "median": 474.209,
+     "min": 356.666,
+     "max": 490.292
+    },
+    "mean": {
+     "median": 62.831,
+     "min": 62.134,
+     "max": 63.053
+    }
+   },
+   "latency_samples_per_run": 40000,
+   "metrics": {},
+   "notes": {}
+  },
+  {
+   "label": "recovery_wal",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "recovery_wal",
+   "description": "Startup recovery by replaying a write-ahead log only (no snapshot): 10000 files = 20064 log records",
+   "params": {
+    "ops": 0,
+    "warmup": 0,
+    "files": 10000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "recovered 10065 inodes (expected 10065), 1280000 file bytes (expected 1280000), snapshot seq 0 (expected 0), 20064 log records replayed (expected 20064)",
+   "ops_per_run": 1,
+   "peak_rss_bytes_max": 9961472,
+   "ops_per_sec": {
+    "median": 78.69,
+    "min": 74.98,
+    "max": 79.325,
+    "all": [
+     79.325,
+     78.69,
+     74.98
+    ]
+   },
+   "seconds": {
+    "median": 0.013,
+    "all": [
+     0.013,
+     0.013,
+     0.013
+    ]
+   },
+   "metrics": {
+    "file_bytes_recovered": {
+     "median": 1280000.0,
+     "all": [
+      1280000.0,
+      1280000.0,
+      1280000.0
+     ]
+    },
+    "inodes_recovered": {
+     "median": 10065.0,
+     "all": [
+      10065.0,
+      10065.0,
+      10065.0
+     ]
+    },
+    "log_records_replayed": {
+     "median": 20064.0,
+     "all": [
+      20064.0,
+      20064.0,
+      20064.0
+     ]
+    },
+    "log_records_skipped": {
+     "median": 0.0,
+     "all": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "open_ms": {
+     "median": 12.708,
+     "all": [
+      12.606,
+      12.708,
+      13.337
+     ]
+    },
+    "replay_records_per_sec": {
+     "median": 1578832.44,
+     "all": [
+      1591586.17,
+      1578832.44,
+      1504395.769
+     ]
+    },
+    "snapshot_seq": {
+     "median": 0.0,
+     "all": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "notes": {
+    "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+   }
+  },
+  {
+   "label": "recovery_snapshot",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "recovery_snapshot",
+   "description": "Startup recovery from a snapshot of 20000 files, with an empty log",
+   "params": {
+    "ops": 0,
+    "warmup": 0,
+    "files": 20000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "recovered 20066 inodes (expected 20066), 2560000 file bytes (expected 2560000), snapshot seq 40065 (expected 40065), 0 log records replayed (expected 0)",
+   "ops_per_run": 1,
+   "peak_rss_bytes_max": 32260096,
+   "ops_per_sec": {
+    "median": 81.845,
+    "min": 79.252,
+    "max": 81.874,
+    "all": [
+     79.252,
+     81.845,
+     81.874
+    ]
+   },
+   "seconds": {
+    "median": 0.012,
+    "all": [
+     0.013,
+     0.012,
+     0.012
+    ]
+   },
+   "metrics": {
+    "file_bytes_recovered": {
+     "median": 2560000.0,
+     "all": [
+      2560000.0,
+      2560000.0,
+      2560000.0
+     ]
+    },
+    "inodes_recovered": {
+     "median": 20066.0,
+     "all": [
+      20066.0,
+      20066.0,
+      20066.0
+     ]
+    },
+    "log_records_replayed": {
+     "median": 0.0,
+     "all": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "log_records_skipped": {
+     "median": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "open_ms": {
+     "median": 12.218,
+     "all": [
+      12.618,
+      12.218,
+      12.214
+     ]
+    },
+    "snapshot_seq": {
+     "median": 40065.0,
+     "all": [
+      40065.0,
+      40065.0,
+      40065.0
+     ]
+    }
+   },
+   "notes": {
+    "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+   }
+  },
+  {
+   "label": "recovery_snapshot_plus_wal",
+   "runs_total": 3,
+   "runs_valid": 3,
+   "failures": [],
+   "workload": "recovery_snapshot_plus_wal",
+   "description": "Startup recovery from a snapshot of 20000 files plus 2000 log records written after it",
+   "params": {
+    "ops": 2000,
+    "warmup": 0,
+    "files": 20000,
+    "clients": 1,
+    "seed": 1,
+    "sync": "none",
+    "data_bytes": 128
+   },
+   "verification": "recovered 22066 inodes (expected 22066), 2560000 file bytes (expected 2560000), snapshot seq 40065 (expected 40065), 2000 log records replayed (expected 2000)",
+   "ops_per_run": 1,
+   "peak_rss_bytes_max": 32309248,
+   "ops_per_sec": {
+    "median": 80.326,
+    "min": 76.107,
+    "max": 81.096,
+    "all": [
+     76.107,
+     81.096,
+     80.326
+    ]
+   },
+   "seconds": {
+    "median": 0.012,
+    "all": [
+     0.013,
+     0.012,
+     0.012
+    ]
+   },
+   "metrics": {
+    "file_bytes_recovered": {
+     "median": 2560000.0,
+     "all": [
+      2560000.0,
+      2560000.0,
+      2560000.0
+     ]
+    },
+    "inodes_recovered": {
+     "median": 22066.0,
+     "all": [
+      22066.0,
+      22066.0,
+      22066.0
+     ]
+    },
+    "log_records_replayed": {
+     "median": 2000.0,
+     "all": [
+      2000.0,
+      2000.0,
+      2000.0
+     ]
+    },
+    "log_records_skipped": {
+     "median": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "open_ms": {
+     "median": 12.449,
+     "all": [
+      13.139,
+      12.331,
+      12.449
+     ]
+    },
+    "replay_records_per_sec": {
+     "median": 160651.177,
+     "all": [
+      152213.755,
+      162192.295,
+      160651.177
+     ]
+    },
+    "snapshot_seq": {
+     "median": 40065.0,
+     "all": [
+      40065.0,
+      40065.0,
+      40065.0
+     ]
+    }
+   },
+   "notes": {
+    "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+   }
+  }
+ ],
+ "raw_runs": {
+  "fs_create": [
+   {
+    "workload": "fs_create",
+    "description": "Sequential file creation (touch) directly on the in-memory filesystem, spread over 64 directories",
+    "valid": true,
+    "verified": true,
+    "verification": "inode count 205065 == 1 root + 64 dirs + 205000 files",
+    "ops": 200000,
+    "errors": 0,
+    "seconds": 0.072,
+    "ops_per_sec": 2790502.975,
+    "latency_us": {
+     "samples": 200000,
+     "min": 0.125,
+     "p50": 0.291,
+     "p95": 0.458,
+     "p99": 1.084,
+     "max": 1672.5,
+     "mean": 0.332
+    },
+    "peak_rss_bytes": 60325888,
+    "params": {
+     "ops": 200000,
+     "warmup": 5000,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.511
+    },
+    "_exit": 0,
+    "_wall_s": 0.12
+   },
+   {
+    "workload": "fs_create",
+    "description": "Sequential file creation (touch) directly on the in-memory filesystem, spread over 64 directories",
+    "valid": true,
+    "verified": true,
+    "verification": "inode count 205065 == 1 root + 64 dirs + 205000 files",
+    "ops": 200000,
+    "errors": 0,
+    "seconds": 0.072,
+    "ops_per_sec": 2787812.625,
+    "latency_us": {
+     "samples": 200000,
+     "min": 0.166,
+     "p50": 0.292,
+     "p95": 0.417,
+     "p99": 1.084,
+     "max": 1484.333,
+     "mean": 0.332
+    },
+    "peak_rss_bytes": 60358656,
+    "params": {
+     "ops": 200000,
+     "warmup": 5000,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.502
+    },
+    "_exit": 0,
+    "_wall_s": 0.12
+   },
+   {
+    "workload": "fs_create",
+    "description": "Sequential file creation (touch) directly on the in-memory filesystem, spread over 64 directories",
+    "valid": true,
+    "verified": true,
+    "verification": "inode count 205065 == 1 root + 64 dirs + 205000 files",
+    "ops": 200000,
+    "errors": 0,
+    "seconds": 0.079,
+    "ops_per_sec": 2523420.496,
+    "latency_us": {
+     "samples": 200000,
+     "min": 0.166,
+     "p50": 0.292,
+     "p95": 0.584,
+     "p99": 1.167,
+     "max": 1498.791,
+     "mean": 0.369
+    },
+    "peak_rss_bytes": 60358656,
+    "params": {
+     "ops": 200000,
+     "warmup": 5000,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.748
+    },
+    "_exit": 0,
+    "_wall_s": 0.13
+   }
+  ],
+  "fs_read_random": [
+   {
+    "workload": "fs_read_random",
+    "description": "Random whole-file reads (128 bytes) from a pre-populated in-memory filesystem",
+    "valid": true,
+    "verified": true,
+    "verification": "every read returned the exact bytes written (500000 of 500000 checked)",
+    "ops": 500000,
+    "errors": 0,
+    "seconds": 0.192,
+    "ops_per_sec": 2602449.782,
+    "latency_us": {
+     "samples": 500000,
+     "min": 0.083,
+     "p50": 0.167,
+     "p95": 0.25,
+     "p99": 0.375,
+     "max": 35.417,
+     "mean": 0.17
+    },
+    "peak_rss_bytes": 15204352,
+    "params": {
+     "ops": 500000,
+     "warmup": 5000,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "mib_per_sec_payload": 317.682
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.775
+    },
+    "_exit": 0,
+    "_wall_s": 0.25
+   },
+   {
+    "workload": "fs_read_random",
+    "description": "Random whole-file reads (128 bytes) from a pre-populated in-memory filesystem",
+    "valid": true,
+    "verified": true,
+    "verification": "every read returned the exact bytes written (500000 of 500000 checked)",
+    "ops": 500000,
+    "errors": 0,
+    "seconds": 0.202,
+    "ops_per_sec": 2480510.419,
+    "latency_us": {
+     "samples": 500000,
+     "min": 0.042,
+     "p50": 0.167,
+     "p95": 0.334,
+     "p99": 0.584,
+     "max": 42.291,
+     "mean": 0.19
+    },
+    "peak_rss_bytes": 15220736,
+    "params": {
+     "ops": 500000,
+     "warmup": 5000,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "mib_per_sec_payload": 302.797
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.649
+    },
+    "_exit": 0,
+    "_wall_s": 0.26
+   },
+   {
+    "workload": "fs_read_random",
+    "description": "Random whole-file reads (128 bytes) from a pre-populated in-memory filesystem",
+    "valid": true,
+    "verified": true,
+    "verification": "every read returned the exact bytes written (500000 of 500000 checked)",
+    "ops": 500000,
+    "errors": 0,
+    "seconds": 0.197,
+    "ops_per_sec": 2540403.001,
+    "latency_us": {
+     "samples": 500000,
+     "min": 0.083,
+     "p50": 0.167,
+     "p95": 0.292,
+     "p99": 0.417,
+     "max": 24.75,
+     "mean": 0.18
+    },
+    "peak_rss_bytes": 15220736,
+    "params": {
+     "ops": 500000,
+     "warmup": 5000,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "mib_per_sec_payload": 310.108
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.775
+    },
+    "_exit": 0,
+    "_wall_s": 0.25
+   }
+  ],
+  "fs_mixed": [
+   {
+    "workload": "fs_mixed",
+    "description": "Mixed workload on the in-memory filesystem: 70% reads, 15% overwrites, 10% creates, 5% stat",
+    "valid": true,
+    "verified": true,
+    "verification": "all 10000 pre-populated files hold their last-written content (0 wrong); inode count 40504 == 40504",
+    "ops": 300000,
+    "errors": 0,
+    "seconds": 0.118,
+    "ops_per_sec": 2543367.058,
+    "latency_us": {
+     "samples": 300000,
+     "min": 0.041,
+     "p50": 0.208,
+     "p95": 0.292,
+     "p99": 0.416,
+     "max": 233.292,
+     "mean": 0.211
+    },
+    "peak_rss_bytes": 19234816,
+    "params": {
+     "ops": 300000,
+     "warmup": 5000,
+     "files": 10000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.608
+    },
+    "_exit": 0,
+    "_wall_s": 0.17
+   },
+   {
+    "workload": "fs_mixed",
+    "description": "Mixed workload on the in-memory filesystem: 70% reads, 15% overwrites, 10% creates, 5% stat",
+    "valid": true,
+    "verified": true,
+    "verification": "all 10000 pre-populated files hold their last-written content (0 wrong); inode count 40504 == 40504",
+    "ops": 300000,
+    "errors": 0,
+    "seconds": 0.118,
+    "ops_per_sec": 2551909.193,
+    "latency_us": {
+     "samples": 300000,
+     "min": 0.042,
+     "p50": 0.208,
+     "p95": 0.292,
+     "p99": 0.417,
+     "max": 216.917,
+     "mean": 0.209
+    },
+    "peak_rss_bytes": 19218432,
+    "params": {
+     "ops": 300000,
+     "warmup": 5000,
+     "files": 10000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.87
+    },
+    "_exit": 0,
+    "_wall_s": 0.17
+   },
+   {
+    "workload": "fs_mixed",
+    "description": "Mixed workload on the in-memory filesystem: 70% reads, 15% overwrites, 10% creates, 5% stat",
+    "valid": true,
+    "verified": true,
+    "verification": "all 10000 pre-populated files hold their last-written content (0 wrong); inode count 40504 == 40504",
+    "ops": 300000,
+    "errors": 0,
+    "seconds": 0.117,
+    "ops_per_sec": 2564782.122,
+    "latency_us": {
+     "samples": 300000,
+     "min": 0.083,
+     "p50": 0.208,
+     "p95": 0.292,
+     "p99": 0.375,
+     "max": 162.708,
+     "mean": 0.206
+    },
+    "peak_rss_bytes": 19234816,
+    "params": {
+     "ops": 300000,
+     "warmup": 5000,
+     "files": 10000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.599
+    },
+    "_exit": 0,
+    "_wall_s": 0.17
+   }
+  ],
+  "srv_create": [
+   {
+    "workload": "srv_create",
+    "description": "File creation through the protocol on a memory-only server (one client, one request at a time)",
+    "valid": true,
+    "verified": true,
+    "verification": "server counted 20564 mutations (expected 20564), 20565 inodes (expected 20565), 0 error responses",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.162,
+    "ops_per_sec": 123277.898,
+    "latency_us": {
+     "samples": 20000,
+     "min": 4.0,
+     "p50": 8.208,
+     "p95": 9.083,
+     "p99": 10.875,
+     "max": 143.417,
+     "mean": 8.058
+    },
+    "peak_rss_bytes": 8421376,
+    "params": {
+     "ops": 20000,
+     "warmup": 500,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.674
+    },
+    "_exit": 0,
+    "_wall_s": 0.2
+   },
+   {
+    "workload": "srv_create",
+    "description": "File creation through the protocol on a memory-only server (one client, one request at a time)",
+    "valid": true,
+    "verified": true,
+    "verification": "server counted 20564 mutations (expected 20564), 20565 inodes (expected 20565), 0 error responses",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.16,
+    "ops_per_sec": 125178.542,
+    "latency_us": {
+     "samples": 20000,
+     "min": 4.167,
+     "p50": 8.167,
+     "p95": 8.792,
+     "p99": 10.458,
+     "max": 164.75,
+     "mean": 7.934
+    },
+    "peak_rss_bytes": 8404992,
+    "params": {
+     "ops": 20000,
+     "warmup": 500,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.779
+    },
+    "_exit": 0,
+    "_wall_s": 0.2
+   },
+   {
+    "workload": "srv_create",
+    "description": "File creation through the protocol on a memory-only server (one client, one request at a time)",
+    "valid": true,
+    "verified": true,
+    "verification": "server counted 20564 mutations (expected 20564), 20565 inodes (expected 20565), 0 error responses",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.16,
+    "ops_per_sec": 124932.849,
+    "latency_us": {
+     "samples": 20000,
+     "min": 3.959,
+     "p50": 8.167,
+     "p95": 8.875,
+     "p99": 10.292,
+     "max": 60.958,
+     "mean": 7.949
+    },
+    "peak_rss_bytes": 8421376,
+    "params": {
+     "ops": 20000,
+     "warmup": 500,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.325
+    },
+    "_exit": 0,
+    "_wall_s": 0.2
+   }
+  ],
+  "srv_read_random": [
+   {
+    "workload": "srv_read_random",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over a Unix domain socket",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.429,
+    "ops_per_sec": 116509.424,
+    "latency_us": {
+     "samples": 50000,
+     "min": 4.083,
+     "p50": 8.25,
+     "p95": 9.042,
+     "p99": 10.667,
+     "max": 42.708,
+     "mean": 8.276
+    },
+    "peak_rss_bytes": 5111808,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.022
+    },
+    "_exit": 0,
+    "_wall_s": 0.56
+   },
+   {
+    "workload": "srv_read_random",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over a Unix domain socket",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.429,
+    "ops_per_sec": 116572.953,
+    "latency_us": {
+     "samples": 50000,
+     "min": 4.083,
+     "p50": 8.25,
+     "p95": 9.125,
+     "p99": 10.75,
+     "max": 84.542,
+     "mean": 8.276
+    },
+    "peak_rss_bytes": 5128192,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.986
+    },
+    "_exit": 0,
+    "_wall_s": 0.56
+   },
+   {
+    "workload": "srv_read_random",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over a Unix domain socket",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.431,
+    "ops_per_sec": 116024.614,
+    "latency_us": {
+     "samples": 50000,
+     "min": 4.083,
+     "p50": 8.333,
+     "p95": 9.041,
+     "p99": 10.459,
+     "max": 113.25,
+     "mean": 8.308
+    },
+    "peak_rss_bytes": 5144576,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.209
+    },
+    "_exit": 0,
+    "_wall_s": 0.56
+   }
+  ],
+  "srv_read_tcp": [
+   {
+    "workload": "srv_read_tcp",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over plain TCP on loopback",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.723,
+    "ops_per_sec": 69144.391,
+    "latency_us": {
+     "samples": 50000,
+     "min": 9.875,
+     "p50": 14.375,
+     "p95": 17.0,
+     "p99": 19.667,
+     "max": 155.166,
+     "mean": 14.141
+    },
+    "peak_rss_bytes": 5242880,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.164
+    },
+    "_exit": 0,
+    "_wall_s": 0.94
+   },
+   {
+    "workload": "srv_read_tcp",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over plain TCP on loopback",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.715,
+    "ops_per_sec": 69966.219,
+    "latency_us": {
+     "samples": 50000,
+     "min": 9.792,
+     "p50": 14.25,
+     "p95": 16.625,
+     "p99": 19.417,
+     "max": 91.833,
+     "mean": 13.976
+    },
+    "peak_rss_bytes": 5210112,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.364
+    },
+    "_exit": 0,
+    "_wall_s": 0.92
+   },
+   {
+    "workload": "srv_read_tcp",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over plain TCP on loopback",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.752,
+    "ops_per_sec": 66502.653,
+    "latency_us": {
+     "samples": 50000,
+     "min": 9.667,
+     "p50": 14.625,
+     "p95": 17.625,
+     "p99": 24.917,
+     "max": 938.458,
+     "mean": 14.695
+    },
+    "peak_rss_bytes": 5193728,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 14.754
+    },
+    "_exit": 0,
+    "_wall_s": 0.96
+   }
+  ],
+  "srv_read_tls": [
+   {
+    "workload": "srv_read_tls",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over TCP + mutual TLS on loopback",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.949,
+    "ops_per_sec": 52684.76,
+    "latency_us": {
+     "samples": 50000,
+     "min": 12.75,
+     "p50": 18.125,
+     "p95": 21.334,
+     "p99": 26.917,
+     "max": 170.334,
+     "mean": 18.659
+    },
+    "peak_rss_bytes": 10502144,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.337
+    },
+    "_exit": 0,
+    "_wall_s": 1.2
+   },
+   {
+    "workload": "srv_read_tls",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over TCP + mutual TLS on loopback",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.939,
+    "ops_per_sec": 53227.694,
+    "latency_us": {
+     "samples": 50000,
+     "min": 13.583,
+     "p50": 18.041,
+     "p95": 20.833,
+     "p99": 23.5,
+     "max": 265.166,
+     "mean": 18.459
+    },
+    "peak_rss_bytes": 10436608,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.505
+    },
+    "_exit": 0,
+    "_wall_s": 1.19
+   },
+   {
+    "workload": "srv_read_tls",
+    "description": "Random whole-file reads (128 bytes) through the protocol, one client, over TCP + mutual TLS on loopback",
+    "valid": true,
+    "verified": true,
+    "verification": "every response held exactly the bytes written (50000 of 50000)",
+    "ops": 50000,
+    "errors": 0,
+    "seconds": 0.942,
+    "ops_per_sec": 53054.275,
+    "latency_us": {
+     "samples": 50000,
+     "min": 13.0,
+     "p50": 18.125,
+     "p95": 20.834,
+     "p99": 23.292,
+     "max": 203.042,
+     "mean": 18.517
+    },
+    "peak_rss_bytes": 10452992,
+    "params": {
+     "ops": 50000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.622
+    },
+    "_exit": 0,
+    "_wall_s": 1.2
+   }
+  ],
+  "srv_mixed": [
+   {
+    "workload": "srv_mixed",
+    "description": "Mixed workload through the protocol (70% read, 15% overwrite, 10% create, 5% stat), one client, memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "all 5000 files hold their last-written content (0 wrong); server reports 8124 inodes (expected 8124) and 0 error responses",
+    "ops": 30000,
+    "errors": 0,
+    "seconds": 0.257,
+    "ops_per_sec": 116798.874,
+    "latency_us": {
+     "samples": 30000,
+     "min": 4.167,
+     "p50": 8.25,
+     "p95": 9.0,
+     "p99": 10.583,
+     "max": 150.208,
+     "mean": 8.258
+    },
+    "peak_rss_bytes": 6406144,
+    "params": {
+     "ops": 30000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.456
+    },
+    "_exit": 0,
+    "_wall_s": 0.43
+   },
+   {
+    "workload": "srv_mixed",
+    "description": "Mixed workload through the protocol (70% read, 15% overwrite, 10% create, 5% stat), one client, memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "all 5000 files hold their last-written content (0 wrong); server reports 8124 inodes (expected 8124) and 0 error responses",
+    "ops": 30000,
+    "errors": 0,
+    "seconds": 0.256,
+    "ops_per_sec": 117383.675,
+    "latency_us": {
+     "samples": 30000,
+     "min": 4.25,
+     "p50": 8.209,
+     "p95": 9.083,
+     "p99": 10.458,
+     "max": 64.333,
+     "mean": 8.219
+    },
+    "peak_rss_bytes": 6406144,
+    "params": {
+     "ops": 30000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.58
+    },
+    "_exit": 0,
+    "_wall_s": 0.43
+   },
+   {
+    "workload": "srv_mixed",
+    "description": "Mixed workload through the protocol (70% read, 15% overwrite, 10% create, 5% stat), one client, memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "all 5000 files hold their last-written content (0 wrong); server reports 8124 inodes (expected 8124) and 0 error responses",
+    "ops": 30000,
+    "errors": 0,
+    "seconds": 0.261,
+    "ops_per_sec": 115084.97,
+    "latency_us": {
+     "samples": 30000,
+     "min": 4.083,
+     "p50": 8.25,
+     "p95": 9.417,
+     "p99": 11.584,
+     "max": 3234.0,
+     "mean": 8.384
+    },
+    "peak_rss_bytes": 6406144,
+    "params": {
+     "ops": 30000,
+     "warmup": 1000,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.63
+    },
+    "_exit": 0,
+    "_wall_s": 0.43
+   }
+  ],
+  "srv_create_durable/none": [
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: none",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 5164 WAL records (expected 5164); after a restart from disk the filesystem has 5165 inodes (expected 5165)",
+    "ops": 5000,
+    "errors": 0,
+    "seconds": 0.045,
+    "ops_per_sec": 110336.914,
+    "latency_us": {
+     "samples": 5000,
+     "min": 6.416,
+     "p50": 7.458,
+     "p95": 9.5,
+     "p99": 12.667,
+     "max": 2192.584,
+     "mean": 9.025
+    },
+    "peak_rss_bytes": 6897664,
+    "params": {
+     "ops": 5000,
+     "warmup": 100,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 5.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.665
+    },
+    "_exit": 0,
+    "_wall_s": 0.09
+   },
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: none",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 5164 WAL records (expected 5164); after a restart from disk the filesystem has 5165 inodes (expected 5165)",
+    "ops": 5000,
+    "errors": 0,
+    "seconds": 0.046,
+    "ops_per_sec": 108412.444,
+    "latency_us": {
+     "samples": 5000,
+     "min": 6.666,
+     "p50": 7.667,
+     "p95": 9.25,
+     "p99": 12.167,
+     "max": 2116.375,
+     "mean": 9.192
+    },
+    "peak_rss_bytes": 6914048,
+    "params": {
+     "ops": 5000,
+     "warmup": 100,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 5.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.417
+    },
+    "_exit": 0,
+    "_wall_s": 0.09
+   },
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: none",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 5164 WAL records (expected 5164); after a restart from disk the filesystem has 5165 inodes (expected 5165)",
+    "ops": 5000,
+    "errors": 0,
+    "seconds": 0.045,
+    "ops_per_sec": 110626.608,
+    "latency_us": {
+     "samples": 5000,
+     "min": 6.583,
+     "p50": 7.583,
+     "p95": 8.958,
+     "p99": 11.333,
+     "max": 2164.5,
+     "mean": 9.009
+    },
+    "peak_rss_bytes": 6881280,
+    "params": {
+     "ops": 5000,
+     "warmup": 100,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 5.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.684
+    },
+    "_exit": 0,
+    "_wall_s": 0.09
+   }
+  ],
+  "srv_create_durable/fsync": [
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: fsync",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 3164 WAL records (expected 3164); after a restart from disk the filesystem has 3165 inodes (expected 3165)",
+    "ops": 3000,
+    "errors": 0,
+    "seconds": 0.071,
+    "ops_per_sec": 42266.568,
+    "latency_us": {
+     "samples": 3000,
+     "min": 17.125,
+     "p50": 22.417,
+     "p95": 27.292,
+     "p99": 32.083,
+     "max": 1383.833,
+     "mean": 23.628
+    },
+    "peak_rss_bytes": 5193728,
+    "params": {
+     "ops": 3000,
+     "warmup": 100,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "fsync",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 3.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.398
+    },
+    "_exit": 0,
+    "_wall_s": 0.12
+   },
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: fsync",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 3164 WAL records (expected 3164); after a restart from disk the filesystem has 3165 inodes (expected 3165)",
+    "ops": 3000,
+    "errors": 0,
+    "seconds": 0.071,
+    "ops_per_sec": 42097.238,
+    "latency_us": {
+     "samples": 3000,
+     "min": 17.209,
+     "p50": 22.542,
+     "p95": 28.833,
+     "p99": 33.875,
+     "max": 1355.292,
+     "mean": 23.723
+    },
+    "peak_rss_bytes": 5210112,
+    "params": {
+     "ops": 3000,
+     "warmup": 100,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "fsync",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 3.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.503
+    },
+    "_exit": 0,
+    "_wall_s": 0.12
+   },
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: fsync",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 3164 WAL records (expected 3164); after a restart from disk the filesystem has 3165 inodes (expected 3165)",
+    "ops": 3000,
+    "errors": 0,
+    "seconds": 0.069,
+    "ops_per_sec": 43461.228,
+    "latency_us": {
+     "samples": 3000,
+     "min": 17.25,
+     "p50": 21.5,
+     "p95": 27.292,
+     "p99": 31.833,
+     "max": 1365.167,
+     "mean": 22.979
+    },
+    "peak_rss_bytes": 5177344,
+    "params": {
+     "ops": 3000,
+     "warmup": 100,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "fsync",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 3.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.313
+    },
+    "_exit": 0,
+    "_wall_s": 0.11
+   }
+  ],
+  "srv_create_durable/full": [
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: full",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 384 WAL records (expected 384); after a restart from disk the filesystem has 385 inodes (expected 385)",
+    "ops": 300,
+    "errors": 0,
+    "seconds": 1.17,
+    "ops_per_sec": 256.434,
+    "latency_us": {
+     "samples": 300,
+     "min": 1646.791,
+     "p50": 3992.208,
+     "p95": 4071.625,
+     "p99": 6012.833,
+     "max": 10485.125,
+     "mean": 3898.755
+    },
+    "peak_rss_bytes": 2752512,
+    "params": {
+     "ops": 300,
+     "warmup": 20,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "full",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 0.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.402
+    },
+    "_exit": 0,
+    "_wall_s": 1.51
+   },
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: full",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 384 WAL records (expected 384); after a restart from disk the filesystem has 385 inodes (expected 385)",
+    "ops": 300,
+    "errors": 0,
+    "seconds": 1.163,
+    "ops_per_sec": 257.977,
+    "latency_us": {
+     "samples": 300,
+     "min": 2898.958,
+     "p50": 3993.333,
+     "p95": 4059.584,
+     "p99": 4097.75,
+     "max": 8980.042,
+     "mean": 3875.578
+    },
+    "peak_rss_bytes": 2785280,
+    "params": {
+     "ops": 300,
+     "warmup": 20,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "full",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 0.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 19.73
+    },
+    "_exit": 0,
+    "_wall_s": 1.5
+   },
+   {
+    "workload": "srv_create_durable",
+    "description": "File creation through the protocol on a PERSISTENT server (WAL append + sync per request, checkpoint every 1000 mutations), sync mode: full",
+    "valid": true,
+    "verified": true,
+    "verification": "server logged 384 WAL records (expected 384); after a restart from disk the filesystem has 385 inodes (expected 385)",
+    "ops": 300,
+    "errors": 0,
+    "seconds": 1.161,
+    "ops_per_sec": 258.407,
+    "latency_us": {
+     "samples": 300,
+     "min": 2846.167,
+     "p50": 3988.084,
+     "p95": 4099.042,
+     "p99": 4177.917,
+     "max": 9566.708,
+     "mean": 3868.886
+    },
+    "peak_rss_bytes": 2752512,
+    "params": {
+     "ops": 300,
+     "warmup": 20,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "full",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "checkpoints_completed": 0.0
+    },
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 16.88
+    },
+    "_exit": 0,
+    "_wall_s": 1.49
+   }
+  ],
+  "srv_concurrent_read/1": [
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 1 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 20000 reads (1 clients x 20000) returned exactly the bytes written",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.172,
+    "ops_per_sec": 116208.466,
+    "latency_us": {
+     "samples": 20000,
+     "min": 4.041,
+     "p50": 8.292,
+     "p95": 9.167,
+     "p99": 10.834,
+     "max": 41.292,
+     "mean": 8.289
+    },
+    "peak_rss_bytes": 5062656,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 18.729
+    },
+    "_exit": 0,
+    "_wall_s": 0.32
+   },
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 1 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 20000 reads (1 clients x 20000) returned exactly the bytes written",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.171,
+    "ops_per_sec": 116957.753,
+    "latency_us": {
+     "samples": 20000,
+     "min": 4.084,
+     "p50": 8.209,
+     "p95": 9.166,
+     "p99": 11.834,
+     "max": 98.166,
+     "mean": 8.229
+    },
+    "peak_rss_bytes": 5062656,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 12.842
+    },
+    "_exit": 0,
+    "_wall_s": 0.29
+   },
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 1 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 20000 reads (1 clients x 20000) returned exactly the bytes written",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.172,
+    "ops_per_sec": 115947.098,
+    "latency_us": {
+     "samples": 20000,
+     "min": 4.209,
+     "p50": 8.291,
+     "p95": 9.042,
+     "p99": 10.583,
+     "max": 24.291,
+     "mean": 8.306
+    },
+    "peak_rss_bytes": 5046272,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.89
+    },
+    "_exit": 0,
+    "_wall_s": 0.3
+   }
+  ],
+  "srv_concurrent_read/2": [
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 2 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 40000 reads (2 clients x 20000) returned exactly the bytes written",
+    "ops": 40000,
+    "errors": 0,
+    "seconds": 0.199,
+    "ops_per_sec": 200933.714,
+    "latency_us": {
+     "samples": 40000,
+     "min": 4.5,
+     "p50": 9.583,
+     "p95": 11.458,
+     "p99": 13.083,
+     "max": 54.292,
+     "mean": 9.66
+    },
+    "peak_rss_bytes": 5554176,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 2,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.289
+    },
+    "_exit": 0,
+    "_wall_s": 0.32
+   },
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 2 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 40000 reads (2 clients x 20000) returned exactly the bytes written",
+    "ops": 40000,
+    "errors": 0,
+    "seconds": 0.198,
+    "ops_per_sec": 201978.08,
+    "latency_us": {
+     "samples": 40000,
+     "min": 4.875,
+     "p50": 9.459,
+     "p95": 11.375,
+     "p99": 14.542,
+     "max": 119.166,
+     "mean": 9.61
+    },
+    "peak_rss_bytes": 5554176,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 2,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.246
+    },
+    "_exit": 0,
+    "_wall_s": 0.32
+   },
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 2 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 40000 reads (2 clients x 20000) returned exactly the bytes written",
+    "ops": 40000,
+    "errors": 0,
+    "seconds": 0.199,
+    "ops_per_sec": 201187.889,
+    "latency_us": {
+     "samples": 40000,
+     "min": 5.5,
+     "p50": 9.541,
+     "p95": 11.417,
+     "p99": 13.667,
+     "max": 59.667,
+     "mean": 9.646
+    },
+    "peak_rss_bytes": 5537792,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 2,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.627
+    },
+    "_exit": 0,
+    "_wall_s": 0.32
+   }
+  ],
+  "srv_concurrent_read/4": [
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 4 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 80000 reads (4 clients x 20000) returned exactly the bytes written",
+    "ops": 80000,
+    "errors": 0,
+    "seconds": 0.438,
+    "ops_per_sec": 182719.825,
+    "latency_us": {
+     "samples": 80000,
+     "min": 6.125,
+     "p50": 16.709,
+     "p95": 42.167,
+     "p99": 53.084,
+     "max": 9166.0,
+     "mean": 21.35
+    },
+    "peak_rss_bytes": 6619136,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 4,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.578
+    },
+    "_exit": 0,
+    "_wall_s": 0.56
+   },
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 4 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 80000 reads (4 clients x 20000) returned exactly the bytes written",
+    "ops": 80000,
+    "errors": 0,
+    "seconds": 0.406,
+    "ops_per_sec": 196959.499,
+    "latency_us": {
+     "samples": 80000,
+     "min": 6.417,
+     "p50": 16.125,
+     "p95": 40.458,
+     "p99": 50.333,
+     "max": 88.792,
+     "mean": 19.908
+    },
+    "peak_rss_bytes": 6619136,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 4,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.625
+    },
+    "_exit": 0,
+    "_wall_s": 0.53
+   },
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 4 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 80000 reads (4 clients x 20000) returned exactly the bytes written",
+    "ops": 80000,
+    "errors": 0,
+    "seconds": 0.409,
+    "ops_per_sec": 195522.016,
+    "latency_us": {
+     "samples": 80000,
+     "min": 7.084,
+     "p50": 16.208,
+     "p95": 41.166,
+     "p99": 51.208,
+     "max": 86.459,
+     "mean": 20.094
+    },
+    "peak_rss_bytes": 6635520,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 4,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.615
+    },
+    "_exit": 0,
+    "_wall_s": 0.53
+   }
+  ],
+  "srv_concurrent_read/8": [
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 8 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 160000 reads (8 clients x 20000) returned exactly the bytes written",
+    "ops": 160000,
+    "errors": 0,
+    "seconds": 1.245,
+    "ops_per_sec": 128493.72,
+    "latency_us": {
+     "samples": 160000,
+     "min": 5.458,
+     "p50": 61.542,
+     "p95": 77.042,
+     "p99": 94.333,
+     "max": 4712.084,
+     "mean": 61.385
+    },
+    "peak_rss_bytes": 8634368,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 8,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.621
+    },
+    "_exit": 0,
+    "_wall_s": 1.37
+   },
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 8 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 160000 reads (8 clients x 20000) returned exactly the bytes written",
+    "ops": 160000,
+    "errors": 0,
+    "seconds": 1.239,
+    "ops_per_sec": 129101.945,
+    "latency_us": {
+     "samples": 160000,
+     "min": 4.417,
+     "p50": 60.75,
+     "p95": 75.708,
+     "p99": 88.75,
+     "max": 1721.083,
+     "mean": 60.837
+    },
+    "peak_rss_bytes": 8699904,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 8,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.67
+    },
+    "_exit": 0,
+    "_wall_s": 1.37
+   },
+   {
+    "workload": "srv_concurrent_read",
+    "description": "Random reads from 8 concurrent clients (each with its own connection), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "every one of the 160000 reads (8 clients x 20000) returned exactly the bytes written",
+    "ops": 160000,
+    "errors": 0,
+    "seconds": 1.247,
+    "ops_per_sec": 128287.595,
+    "latency_us": {
+     "samples": 160000,
+     "min": 5.667,
+     "p50": 60.625,
+     "p95": 78.75,
+     "p99": 96.834,
+     "max": 684.042,
+     "mean": 60.839
+    },
+    "peak_rss_bytes": 8634368,
+    "params": {
+     "ops": 20000,
+     "warmup": 0,
+     "files": 5000,
+     "clients": 8,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.621
+    },
+    "_exit": 0,
+    "_wall_s": 1.37
+   }
+  ],
+  "srv_concurrent_create/1": [
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 1 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 5002 inodes (expected 5002)",
+    "ops": 5000,
+    "errors": 0,
+    "seconds": 0.04,
+    "ops_per_sec": 124532.226,
+    "latency_us": {
+     "samples": 5000,
+     "min": 4.333,
+     "p50": 8.041,
+     "p95": 8.916,
+     "p99": 10.834,
+     "max": 40.417,
+     "mean": 7.968
+    },
+    "peak_rss_bytes": 3915776,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.642
+    },
+    "_exit": 0,
+    "_wall_s": 0.08
+   },
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 1 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 5002 inodes (expected 5002)",
+    "ops": 5000,
+    "errors": 0,
+    "seconds": 0.039,
+    "ops_per_sec": 128211.976,
+    "latency_us": {
+     "samples": 5000,
+     "min": 4.667,
+     "p50": 7.958,
+     "p95": 8.625,
+     "p99": 10.292,
+     "max": 29.417,
+     "mean": 7.735
+    },
+    "peak_rss_bytes": 3899392,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.747
+    },
+    "_exit": 0,
+    "_wall_s": 0.08
+   },
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 1 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 5002 inodes (expected 5002)",
+    "ops": 5000,
+    "errors": 0,
+    "seconds": 0.039,
+    "ops_per_sec": 127668.674,
+    "latency_us": {
+     "samples": 5000,
+     "min": 4.208,
+     "p50": 7.959,
+     "p95": 8.666,
+     "p99": 10.125,
+     "max": 31.416,
+     "mean": 7.765
+    },
+    "peak_rss_bytes": 3899392,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.637
+    },
+    "_exit": 0,
+    "_wall_s": 0.08
+   }
+  ],
+  "srv_concurrent_create/2": [
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 2 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 10003 inodes (expected 10003)",
+    "ops": 10000,
+    "errors": 0,
+    "seconds": 0.049,
+    "ops_per_sec": 203709.032,
+    "latency_us": {
+     "samples": 10000,
+     "min": 5.667,
+     "p50": 9.5,
+     "p95": 11.875,
+     "p99": 17.083,
+     "max": 72.375,
+     "mean": 9.759
+    },
+    "peak_rss_bytes": 5406720,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 2,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.519
+    },
+    "_exit": 0,
+    "_wall_s": 0.09
+   },
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 2 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 10003 inodes (expected 10003)",
+    "ops": 10000,
+    "errors": 0,
+    "seconds": 0.048,
+    "ops_per_sec": 206946.858,
+    "latency_us": {
+     "samples": 10000,
+     "min": 5.792,
+     "p50": 9.459,
+     "p95": 11.667,
+     "p99": 14.625,
+     "max": 43.458,
+     "mean": 9.607
+    },
+    "peak_rss_bytes": 5423104,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 2,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.652
+    },
+    "_exit": 0,
+    "_wall_s": 0.09
+   },
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 2 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 10003 inodes (expected 10003)",
+    "ops": 10000,
+    "errors": 0,
+    "seconds": 0.049,
+    "ops_per_sec": 205104.19,
+    "latency_us": {
+     "samples": 10000,
+     "min": 5.875,
+     "p50": 9.5,
+     "p95": 11.75,
+     "p99": 14.916,
+     "max": 60.75,
+     "mean": 9.687
+    },
+    "peak_rss_bytes": 5390336,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 2,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.656
+    },
+    "_exit": 0,
+    "_wall_s": 0.09
+   }
+  ],
+  "srv_concurrent_create/4": [
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 4 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 20005 inodes (expected 20005)",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.108,
+    "ops_per_sec": 185680.19,
+    "latency_us": {
+     "samples": 20000,
+     "min": 5.833,
+     "p50": 17.584,
+     "p95": 43.166,
+     "p99": 54.25,
+     "max": 133.5,
+     "mean": 21.36
+    },
+    "peak_rss_bytes": 8486912,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 4,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.793
+    },
+    "_exit": 0,
+    "_wall_s": 0.15
+   },
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 4 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 20005 inodes (expected 20005)",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.104,
+    "ops_per_sec": 191986.176,
+    "latency_us": {
+     "samples": 20000,
+     "min": 6.125,
+     "p50": 16.875,
+     "p95": 42.166,
+     "p99": 53.708,
+     "max": 131.583,
+     "mean": 20.75
+    },
+    "peak_rss_bytes": 8503296,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 4,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.629
+    },
+    "_exit": 0,
+    "_wall_s": 0.15
+   },
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 4 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 20005 inodes (expected 20005)",
+    "ops": 20000,
+    "errors": 0,
+    "seconds": 0.107,
+    "ops_per_sec": 187390.274,
+    "latency_us": {
+     "samples": 20000,
+     "min": 5.959,
+     "p50": 17.375,
+     "p95": 42.625,
+     "p99": 54.042,
+     "max": 167.875,
+     "mean": 21.212
+    },
+    "peak_rss_bytes": 8470528,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 4,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.616
+    },
+    "_exit": 0,
+    "_wall_s": 0.15
+   }
+  ],
+  "srv_concurrent_create/8": [
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 8 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 40009 inodes (expected 40009)",
+    "ops": 40000,
+    "errors": 0,
+    "seconds": 0.316,
+    "ops_per_sec": 126466.401,
+    "latency_us": {
+     "samples": 40000,
+     "min": 7.458,
+     "p50": 62.542,
+     "p95": 79.917,
+     "p99": 94.333,
+     "max": 356.666,
+     "mean": 63.053
+    },
+    "peak_rss_bytes": 14680064,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 8,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.951
+    },
+    "_exit": 0,
+    "_wall_s": 0.36
+   },
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 8 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 40009 inodes (expected 40009)",
+    "ops": 40000,
+    "errors": 0,
+    "seconds": 0.315,
+    "ops_per_sec": 127007.177,
+    "latency_us": {
+     "samples": 40000,
+     "min": 7.209,
+     "p50": 62.208,
+     "p95": 79.333,
+     "p99": 95.75,
+     "max": 490.292,
+     "mean": 62.831
+    },
+    "peak_rss_bytes": 14630912,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 8,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.662
+    },
+    "_exit": 0,
+    "_wall_s": 0.36
+   },
+   {
+    "workload": "srv_concurrent_create",
+    "description": "File creation from 8 concurrent clients (one directory each), memory-only server",
+    "valid": true,
+    "verified": true,
+    "verification": "server reports 40009 inodes (expected 40009)",
+    "ops": 40000,
+    "errors": 0,
+    "seconds": 0.313,
+    "ops_per_sec": 127703.778,
+    "latency_us": {
+     "samples": 40000,
+     "min": 5.959,
+     "p50": 61.667,
+     "p95": 81.042,
+     "p99": 99.208,
+     "max": 474.209,
+     "mean": 62.134
+    },
+    "peak_rss_bytes": 14696448,
+    "params": {
+     "ops": 5000,
+     "warmup": 0,
+     "files": 0,
+     "clients": 8,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {},
+    "notes": {},
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.64
+    },
+    "_exit": 0,
+    "_wall_s": 0.36
+   }
+  ],
+  "recovery_wal": [
+   {
+    "workload": "recovery_wal",
+    "description": "Startup recovery by replaying a write-ahead log only (no snapshot): 10000 files = 20064 log records",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 10065 inodes (expected 10065), 1280000 file bytes (expected 1280000), snapshot seq 0 (expected 0), 20064 log records replayed (expected 20064)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.013,
+    "ops_per_sec": 79.325,
+    "peak_rss_bytes": 9928704,
+    "params": {
+     "ops": 0,
+     "warmup": 0,
+     "files": 10000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 12.606,
+     "log_records_replayed": 20064.0,
+     "log_records_skipped": 0.0,
+     "snapshot_seq": 0.0,
+     "inodes_recovered": 10065.0,
+     "file_bytes_recovered": 1280000.0,
+     "replay_records_per_sec": 1591586.17
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.672
+    },
+    "_exit": 0,
+    "_wall_s": 0.09
+   },
+   {
+    "workload": "recovery_wal",
+    "description": "Startup recovery by replaying a write-ahead log only (no snapshot): 10000 files = 20064 log records",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 10065 inodes (expected 10065), 1280000 file bytes (expected 1280000), snapshot seq 0 (expected 0), 20064 log records replayed (expected 20064)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.013,
+    "ops_per_sec": 78.69,
+    "peak_rss_bytes": 9928704,
+    "params": {
+     "ops": 0,
+     "warmup": 0,
+     "files": 10000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 12.708,
+     "log_records_replayed": 20064.0,
+     "log_records_skipped": 0.0,
+     "snapshot_seq": 0.0,
+     "inodes_recovered": 10065.0,
+     "file_bytes_recovered": 1280000.0,
+     "replay_records_per_sec": 1578832.44
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.586
+    },
+    "_exit": 0,
+    "_wall_s": 0.09
+   },
+   {
+    "workload": "recovery_wal",
+    "description": "Startup recovery by replaying a write-ahead log only (no snapshot): 10000 files = 20064 log records",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 10065 inodes (expected 10065), 1280000 file bytes (expected 1280000), snapshot seq 0 (expected 0), 20064 log records replayed (expected 20064)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.013,
+    "ops_per_sec": 74.98,
+    "peak_rss_bytes": 9961472,
+    "params": {
+     "ops": 0,
+     "warmup": 0,
+     "files": 10000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 13.337,
+     "log_records_replayed": 20064.0,
+     "log_records_skipped": 0.0,
+     "snapshot_seq": 0.0,
+     "inodes_recovered": 10065.0,
+     "file_bytes_recovered": 1280000.0,
+     "replay_records_per_sec": 1504395.769
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 14.016
+    },
+    "_exit": 0,
+    "_wall_s": 0.1
+   }
+  ],
+  "recovery_snapshot": [
+   {
+    "workload": "recovery_snapshot",
+    "description": "Startup recovery from a snapshot of 20000 files, with an empty log",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 20066 inodes (expected 20066), 2560000 file bytes (expected 2560000), snapshot seq 40065 (expected 40065), 0 log records replayed (expected 0)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.013,
+    "ops_per_sec": 79.252,
+    "peak_rss_bytes": 32227328,
+    "params": {
+     "ops": 0,
+     "warmup": 0,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 12.618,
+     "log_records_replayed": 0.0,
+     "log_records_skipped": 1.0,
+     "snapshot_seq": 40065.0,
+     "inodes_recovered": 20066.0,
+     "file_bytes_recovered": 2560000.0
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.77
+    },
+    "_exit": 0,
+    "_wall_s": 0.18
+   },
+   {
+    "workload": "recovery_snapshot",
+    "description": "Startup recovery from a snapshot of 20000 files, with an empty log",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 20066 inodes (expected 20066), 2560000 file bytes (expected 2560000), snapshot seq 40065 (expected 40065), 0 log records replayed (expected 0)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.012,
+    "ops_per_sec": 81.845,
+    "peak_rss_bytes": 32260096,
+    "params": {
+     "ops": 0,
+     "warmup": 0,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 12.218,
+     "log_records_replayed": 0.0,
+     "log_records_skipped": 1.0,
+     "snapshot_seq": 40065.0,
+     "inodes_recovered": 20066.0,
+     "file_bytes_recovered": 2560000.0
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.575
+    },
+    "_exit": 0,
+    "_wall_s": 0.18
+   },
+   {
+    "workload": "recovery_snapshot",
+    "description": "Startup recovery from a snapshot of 20000 files, with an empty log",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 20066 inodes (expected 20066), 2560000 file bytes (expected 2560000), snapshot seq 40065 (expected 40065), 0 log records replayed (expected 0)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.012,
+    "ops_per_sec": 81.874,
+    "peak_rss_bytes": 32243712,
+    "params": {
+     "ops": 0,
+     "warmup": 0,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 12.214,
+     "log_records_replayed": 0.0,
+     "log_records_skipped": 1.0,
+     "snapshot_seq": 40065.0,
+     "inodes_recovered": 20066.0,
+     "file_bytes_recovered": 2560000.0
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 17.441
+    },
+    "_exit": 0,
+    "_wall_s": 0.18
+   }
+  ],
+  "recovery_snapshot_plus_wal": [
+   {
+    "workload": "recovery_snapshot_plus_wal",
+    "description": "Startup recovery from a snapshot of 20000 files plus 2000 log records written after it",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 22066 inodes (expected 22066), 2560000 file bytes (expected 2560000), snapshot seq 40065 (expected 40065), 2000 log records replayed (expected 2000)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.013,
+    "ops_per_sec": 76.107,
+    "peak_rss_bytes": 32276480,
+    "params": {
+     "ops": 2000,
+     "warmup": 0,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 13.139,
+     "log_records_replayed": 2000.0,
+     "log_records_skipped": 1.0,
+     "snapshot_seq": 40065.0,
+     "inodes_recovered": 22066.0,
+     "file_bytes_recovered": 2560000.0,
+     "replay_records_per_sec": 152213.755
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.628
+    },
+    "_exit": 0,
+    "_wall_s": 0.2
+   },
+   {
+    "workload": "recovery_snapshot_plus_wal",
+    "description": "Startup recovery from a snapshot of 20000 files plus 2000 log records written after it",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 22066 inodes (expected 22066), 2560000 file bytes (expected 2560000), snapshot seq 40065 (expected 40065), 2000 log records replayed (expected 2000)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.012,
+    "ops_per_sec": 81.096,
+    "peak_rss_bytes": 32260096,
+    "params": {
+     "ops": 2000,
+     "warmup": 0,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 12.331,
+     "log_records_replayed": 2000.0,
+     "log_records_skipped": 1.0,
+     "snapshot_seq": 40065.0,
+     "inodes_recovered": 22066.0,
+     "file_bytes_recovered": 2560000.0,
+     "replay_records_per_sec": 162192.295
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.916
+    },
+    "_exit": 0,
+    "_wall_s": 0.19
+   },
+   {
+    "workload": "recovery_snapshot_plus_wal",
+    "description": "Startup recovery from a snapshot of 20000 files plus 2000 log records written after it",
+    "valid": true,
+    "verified": true,
+    "verification": "recovered 22066 inodes (expected 22066), 2560000 file bytes (expected 2560000), snapshot seq 40065 (expected 40065), 2000 log records replayed (expected 2000)",
+    "ops": 1,
+    "errors": 0,
+    "seconds": 0.012,
+    "ops_per_sec": 80.326,
+    "peak_rss_bytes": 32309248,
+    "params": {
+     "ops": 2000,
+     "warmup": 0,
+     "files": 20000,
+     "clients": 1,
+     "seed": 1,
+     "sync": "none",
+     "data_bytes": 128
+    },
+    "metrics": {
+     "open_ms": 12.449,
+     "log_records_replayed": 2000.0,
+     "log_records_skipped": 1.0,
+     "snapshot_seq": 40065.0,
+     "inodes_recovered": 22066.0,
+     "file_bytes_recovered": 2560000.0,
+     "replay_records_per_sec": 160651.177
+    },
+    "notes": {
+     "cache": "warm: the data was just written, so the OS page cache holds it (no root to drop caches)"
+    },
+    "env": {
+     "os": "Darwin 25.5.0",
+     "arch": "arm64",
+     "cpu": "Apple M4",
+     "cores": 10,
+     "ram_bytes": 17179869184,
+     "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)",
+     "build": "optimised (-O2)",
+     "timer_resolution_ns": 41.0,
+     "timer_cost_ns": 13.545
+    },
+    "_exit": 0,
+    "_wall_s": 0.21
+   }
+  ]
+ },
+ "caveats": [
+  "Each figure is the median of the repeats listed; the bracketed range is the spread between repeats on this machine at the time.",
+  "Per-operation latencies below a few hundred nanoseconds (the `fs_*` workloads) are within a small multiple of the clock resolution and read cost listed above, so quantisation and measurement overhead are a large share of them; the throughput column (total time over all operations) is the more reliable figure there.",
+  "Latencies for `srv_*` workloads are client-observed round trips over a Unix domain socket on one machine; there is no network.",
+  "Durable-write figures depend on the storage device and OS: `full` uses F_FULLFSYNC on macOS and fdatasync on Linux, `fsync` uses fsync(2), `none` never flushes (not crash-safe against power loss).",
+  "Recovery runs read data written moments earlier, so the OS page cache is warm; a cold start from a spinning disk or an uncached SSD would be slower.",
+  "Peak RSS is the whole benchmark process (server, clients and harness data structures together).",
+  "These are single-machine, single-run-session measurements, not guarantees; results on other hardware will differ."
+ ]
+}

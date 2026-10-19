@@ -60,6 +60,12 @@ jobs:
       - name: TLS / TCP end-to-end with the real binaries
         run: make remote-test CXX="ccache c++"
 
+      - name: Demonstration scripts run cleanly
+        run: |
+          scripts/demo_local.sh > /dev/null
+          scripts/demo_crash_recovery.sh > /dev/null
+          scripts/demo_remote_tls.sh > /dev/null
+
   # ---------------------------------------------------------------------------
   # Sanitizers. ASan and UBSan on both platforms; ThreadSanitizer on Linux.
   sanitizers:
