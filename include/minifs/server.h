@@ -13,10 +13,22 @@
 #include "minifs/session.h"
 #include "minifs/stats.h"
 #include "minifs/storage.h"
+#include "minifs/transport.h"
 
 namespace minifs {
 
-// Unix-domain-socket server owning one Filesystem shared by all connections.
+// Tunables for client connections (MFS-074).
+struct ServerOptions {
+    // Clients served at once, counting those still handshaking. 0 = unlimited.
+    size_t max_connections = 64;
+    // Connections turned away over the limit get an error frame, which for TLS needs a
+    // handshake; only this many such short-lived rejections run at once, the rest are
+    // dropped silently so a flood cannot exhaust threads.
+    size_t max_pending_rejections = 16;
+    Timeouts timeouts;
+};
+
+// Server owning one Filesystem shared by all connections, reachable over any Transport.
 class Server {
 public:
     explicit Server(const ResourceLimits& limits = ResourceLimits());
@@ -41,18 +53,27 @@ public:
     // (for tests and diagnostics).
     Result<std::vector<uint8_t>> export_state();
 
-    // Binds and listens, removing a stale socket file first.
+    // Must be called before listen*().
+    void set_options(const ServerOptions& options) { options_ = options; }
+    const ServerOptions& options() const { return options_; }
+
+    // Listens on a Unix domain socket, removing a stale socket file first.
     Result<void> listen(const std::string& socket_path);
+    // Listens through any transport (TCP, TLS, ...). `address` is the transport's own
+    // address syntax. The server takes ownership of the transport.
+    Result<void> listen_on(std::unique_ptr<Transport> transport, const std::string& address);
     // Accepts clients (one thread each) until shutdown() is called, then
     // disconnects all clients, joins their threads and removes the socket file.
     void accept_loop();
     // Thread-safe and idempotent; also safe to call before accept_loop().
     void shutdown();
 
-    // Serves one connection until it closes: creates a Session for it and
-    // destroys the Session when the connection ends, however it ends. Does not
-    // close `fd`.
+    // Serves one already-accepted descriptor until it closes (does not close it). Mainly
+    // for tests that hand the server one end of a socketpair.
     void handle_client(int fd);
+    // Full life of one connection: transport handshake (TLS), then the protocol loop.
+    // Creates a Session and destroys it however the connection ends.
+    void serve_connection(Connection& conn);
     // Executes one decoded request on behalf of `session`. Read-only requests
     // run under a shared lock, mutations under an exclusive one (DR-004).
     Response dispatch(const Request& req, Session& session);
@@ -61,7 +82,9 @@ public:
     // Routes SIGINT/SIGTERM to shutdown() of the most recently listen()ing server.
     static void install_signal_handlers();
 
-    const std::string& socket_path() const { return socket_path_; }
+    // Where the server listens (socket path, or the bound host:port).
+    const std::string& socket_path() const { return address_; }
+    const std::string& address() const { return address_; }
 
     // Runtime statistics (what the `stats` request reports).
     ServerStats& stats() { return stats_; }
@@ -84,6 +107,9 @@ private:
     };
     void reap_finished();
     void finish();
+    void run_connection(Connection& conn, Conn& slot);
+    void reject_connection(Connection& conn, Conn& slot);
+    void protocol_loop(Connection& conn, Session& session);
     void close_storage();
     Response dispatch_impl(const Request& req, Session& session);
 
@@ -99,15 +125,15 @@ private:
     SessionManager sessions_;
     ServerStats stats_;
 
-    std::string socket_path_;
-    int listen_fd_ = -1;
-    int wake_read_ = -1;
-    int wake_write_ = -1;
+    ServerOptions options_;
+    std::unique_ptr<Transport> transport_;   // kept until destruction so shutdown() stays valid
+    std::string address_;
     std::atomic<bool> listening_{false};
 
     mutable std::mutex conn_mutex_;
     std::list<Conn> conns_;
-    std::set<int> active_fds_;
+    std::set<Connection*> active_;     // serving or handshaking (counts toward the limit)
+    std::set<Connection*> rejecting_;  // being turned away
 };
 
 }  // namespace minifs

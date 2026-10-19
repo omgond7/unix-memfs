@@ -10,7 +10,9 @@
 #include <ctime>
 #include <iostream>
 
+#include "minifs/connect.h"
 #include "minifs/io_helpers.h"
+#include "minifs/stream_connection.h"
 
 namespace minifs {
 
@@ -222,50 +224,65 @@ std::string help_text(const std::string& topic) {
 
 Client::~Client() { close(); }
 
-void Client::close() {
-    if (fd_ >= 0) ::close(fd_);
-    fd_ = -1;
-}
+void Client::close() { conn_.reset(); }
 
 void Client::adopt(int fd) {
-    close();
-    fd_ = fd;
     ignore_sigpipe();
+    auto c = std::make_unique<FdConnection>(fd, true, "fd");
+    c->set_timeouts(timeouts_);
+    conn_ = std::move(c);
+}
+
+void Client::adopt(std::unique_ptr<Connection> conn) {
+    conn_ = std::move(conn);
+    if (conn_) conn_->set_timeouts(timeouts_);
+}
+
+void Client::set_timeouts(const Timeouts& t) {
+    timeouts_ = t;
+    if (conn_) conn_->set_timeouts(t);
 }
 
 Result<void> Client::connect(const std::string& socket_path) {
-    ignore_sigpipe();
-    sockaddr_un addr;
-    std::memset(&addr, 0, sizeof(addr));
-    addr.sun_family = AF_UNIX;
-    if (socket_path.empty() || socket_path.size() >= sizeof(addr.sun_path)) {
-        return Result<void>::err(ErrorCode::ERR_PATH_TOO_LONG);
-    }
-    std::memcpy(addr.sun_path, socket_path.c_str(), socket_path.size() + 1);
+    detail_.clear();
+    auto c = connect_unix(socket_path);
+    if (c.is_err()) return Result<void>::err(c.error());
+    adopt(c.take_value());
+    return Result<void>::ok();
+}
 
-    int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
-    if (fd < 0) return Result<void>::err(ErrorCode::ERR_IO_ERROR);
-    if (::connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0) {
-        ::close(fd);
-        return Result<void>::err(ErrorCode::ERR_IO_ERROR);
+Result<void> Client::connect_tcp(const std::string& host, const std::string& port) {
+    detail_.clear();
+    auto c = minifs::connect_tcp(host, port);
+    if (c.is_err()) {
+        detail_ = "cannot reach " + host + ":" + port;
+        return Result<void>::err(c.error());
     }
-    close();
-    fd_ = fd;
+    adopt(c.take_value());
+    return Result<void>::ok();
+}
+
+Result<void> Client::connect_tls(const std::string& host, const std::string& port, const TlsClientConfig& cfg) {
+    detail_.clear();
+    auto c = minifs::connect_tls(host, port, cfg, 10000, &detail_);
+    if (c.is_err()) return Result<void>::err(c.error());
+    adopt(c.take_value());
     return Result<void>::ok();
 }
 
 Result<Response> Client::call(const Request& req) {
     using R = Result<Response>;
-    if (fd_ < 0) return R::err(ErrorCode::ERR_IO_ERROR);
+    if (!conn_) return R::err(ErrorCode::ERR_IO_ERROR);
 
     auto payload = encode_request(req);
     if (payload.is_err()) return R::err(payload.error());
     const uint32_t id = next_id_++;
     auto body = encode_frame_body({PROTOCOL_VERSION, id, request_opcode(req)}, payload.value());
     if (body.is_err()) return R::err(body.error());
-    if (write_frame(fd_, body.value()).is_err()) return R::err(ErrorCode::ERR_IO_ERROR);
+    auto sent = conn_->write_frame(body.value());
+    if (sent.is_err()) return R::err(sent.error() == ErrorCode::ERR_TIMEOUT ? ErrorCode::ERR_TIMEOUT : ErrorCode::ERR_IO_ERROR);
 
-    auto raw = read_frame(fd_);
+    auto raw = conn_->read_frame();
     if (raw.is_err()) return R::err(raw.error());
     auto frame = decode_frame_body(raw.value().data(), raw.value().size());
     if (frame.is_err()) return R::err(frame.error());
@@ -278,7 +295,11 @@ Result<Response> Client::call(const Request& req) {
 
 Result<void> Client::handshake() {
     auto r = call(HelloRequest{PROTOCOL_VERSION});
-    if (r.is_err()) return Result<void>::err(r.error());
+    if (r.is_err()) {
+        // With TLS 1.3 a rejected client certificate only shows up on the first read.
+        if (conn_ && !conn_->detail().empty()) detail_ = conn_->detail();
+        return Result<void>::err(r.error());
+    }
     if (auto* e = std::get_if<ErrorResponse>(&r.value())) return Result<void>::err(e->code);
     auto* ack = std::get_if<HelloAckResponse>(&r.value());
     if (!ack) return Result<void>::err(ErrorCode::ERR_PROTOCOL_ERROR);
@@ -361,6 +382,11 @@ Client::Outcome Client::run_line(const std::string& line, std::ostream& out, std
 
     auto reply = call(cmd.request);
     if (reply.is_err()) {
+        if (reply.error() == ErrorCode::ERR_TIMEOUT) {
+            err << "Error: timed out waiting for the server\n";
+            close();
+            return Outcome::Disconnected;
+        }
         if (reply.error() == ErrorCode::ERR_IO_ERROR || reply.error() == ErrorCode::ERR_PROTOCOL_ERROR) {
             err << "Error: server disconnected\n";
             close();

@@ -8,6 +8,8 @@
 
 #include "minifs/error_codes.h"
 #include "minifs/protocol.h"
+#include "minifs/tls.h"
+#include "minifs/transport.h"
 
 namespace minifs {
 
@@ -46,13 +48,23 @@ public:
 
     // Connects to the server's Unix domain socket.
     Result<void> connect(const std::string& socket_path);
+    // Plain TCP (no encryption, no authentication: trusted networks only).
+    Result<void> connect_tcp(const std::string& host, const std::string& port);
+    // TLS with server verification and (if the config has a client certificate) mutual TLS.
+    Result<void> connect_tls(const std::string& host, const std::string& port, const TlsClientConfig& cfg);
     // Takes over an already-connected socket (used by tests).
     void adopt(int fd);
+    // Takes over any established connection (e.g. a TLS one from connect_tls()).
+    void adopt(std::unique_ptr<Connection> conn);
+    // Deadlines for the connection (idle_ms = how long to wait for a reply; 0 = forever).
+    void set_timeouts(const Timeouts& t);
+    // Why the last connect/handshake failed (TLS reason etc.), for display.
+    const std::string& detail() const { return detail_; }
     // HELLO / HELLO_ACK version negotiation. Must succeed before run_line().
     Result<void> handshake();
     void close();
 
-    bool connected() const { return fd_ >= 0; }
+    bool connected() const { return conn_ != nullptr; }
     uint16_t negotiated_version() const { return negotiated_version_; }
 
     // Sends one request and decodes the reply (errors from the server arrive as
@@ -67,7 +79,9 @@ public:
     int repl(std::istream& in, std::ostream& out, std::ostream& err, bool show_prompt = true);
 
 private:
-    int fd_ = -1;
+    std::unique_ptr<Connection> conn_;
+    Timeouts timeouts_;
+    std::string detail_;
     uint32_t next_id_ = 1;
     uint16_t negotiated_version_ = 0;
 };

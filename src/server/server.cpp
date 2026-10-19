@@ -10,10 +10,13 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
+#include <chrono>
 #include <cstring>
 #include <type_traits>
 
 #include "minifs/io_helpers.h"
+#include "minifs/socket_transport.h"
+#include "minifs/stream_connection.h"
 #include "minifs/log.h"
 #include "minifs/mutation.h"
 #include "minifs/snapshot.h"
@@ -33,11 +36,6 @@ void signal_handler(int) {
         ssize_t ignored = ::write(fd, &c, 1);
         (void)ignored;
     }
-}
-
-void set_cloexec(int fd) {
-    int flags = ::fcntl(fd, F_GETFD);
-    if (flags >= 0) ::fcntl(fd, F_SETFD, flags | FD_CLOEXEC);
 }
 
 Response error_response(ErrorCode code) {
@@ -101,55 +99,23 @@ Server::~Server() {
     shutdown();
     finish();
     close_storage();
-    if (wake_read_ >= 0) ::close(wake_read_);
-    if (wake_write_ >= 0) {
-        if (g_wake_fd == wake_write_) g_wake_fd = -1;
-        ::close(wake_write_);
-    }
+    if (transport_ && g_wake_fd == transport_->wake_fd()) g_wake_fd = -1;
 }
 
 Result<void> Server::listen(const std::string& socket_path) {
+    return listen_on(std::make_unique<UdsTransport>(), socket_path);
+}
+
+Result<void> Server::listen_on(std::unique_ptr<Transport> transport, const std::string& address) {
     ignore_sigpipe();
-    if (listening_) return Result<void>::err(Err::ERR_INTERNAL);
-
-    sockaddr_un addr;
-    std::memset(&addr, 0, sizeof(addr));
-    addr.sun_family = AF_UNIX;
-    if (socket_path.empty() || socket_path.size() >= sizeof(addr.sun_path)) {
-        return Result<void>::err(Err::ERR_PATH_TOO_LONG);
-    }
-    std::memcpy(addr.sun_path, socket_path.c_str(), socket_path.size() + 1);
-
-    int fds[2];
-    if (::pipe(fds) != 0) return Result<void>::err(Err::ERR_IO_ERROR);
-    set_cloexec(fds[0]);
-    set_cloexec(fds[1]);
-    ::fcntl(fds[1], F_SETFL, ::fcntl(fds[1], F_GETFL) | O_NONBLOCK);
-
-    int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
-    if (fd < 0) {
-        ::close(fds[0]);
-        ::close(fds[1]);
-        return Result<void>::err(Err::ERR_IO_ERROR);
-    }
-    set_cloexec(fd);
-
-    ::unlink(socket_path.c_str());  // remove a stale socket from an unclean exit
-    if (::bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 ||
-        ::listen(fd, SOMAXCONN) != 0) {
-        ::close(fd);
-        ::close(fds[0]);
-        ::close(fds[1]);
-        return Result<void>::err(Err::ERR_IO_ERROR);
-    }
-
-    listen_fd_ = fd;
-    wake_read_ = fds[0];
-    wake_write_ = fds[1];
-    g_wake_fd = wake_write_;
-    socket_path_ = socket_path;
+    if (listening_ || transport_ || !transport) return Result<void>::err(Err::ERR_INTERNAL);
+    auto r = transport->listen(address);
+    if (r.is_err()) return r;
+    transport_ = std::move(transport);
+    address_ = transport_->local_address();
+    g_wake_fd = transport_->wake_fd();
     listening_ = true;
-    log_info("listening on " + socket_path);
+    log_info("listening on " + address_, {{"transport", transport_->name()}});
     return Result<void>::ok();
 }
 
@@ -164,16 +130,12 @@ void Server::install_signal_handlers() {
 }
 
 void Server::shutdown() {
-    if (wake_write_ >= 0) {
-        const char c = 1;
-        ssize_t ignored = ::write(wake_write_, &c, 1);
-        (void)ignored;
-    }
+    if (transport_) transport_->shutdown();
 }
 
 size_t Server::active_connections() const {
     std::lock_guard<std::mutex> lock(conn_mutex_);
-    return active_fds_.size();
+    return active_.size();
 }
 
 size_t Server::connection_threads() const {
@@ -194,44 +156,97 @@ void Server::reap_finished() {
 }
 
 void Server::accept_loop() {
-    if (!listening_) return;
+    if (!listening_ || !transport_) return;
     struct Done { ~Done() { log_info("shutdown complete"); } } done_logger;
+    int64_t last_reject_log_ms = 0;
+    uint64_t rejects_since_log = 0;
+
     while (true) {
-        pollfd fds[2] = {{listen_fd_, POLLIN, 0}, {wake_read_, POLLIN, 0}};
-        int rc = ::poll(fds, 2, -1);
-        if (rc < 0) {
-            if (errno == EINTR) continue;
-            break;
+        auto accepted = transport_->accept();
+        if (accepted.is_err()) {
+            if (accepted.error() == Err::ERR_INTERNAL) break;   // the listener is gone
+            log_warn("accept failed", {{"error", error_to_string(accepted.error())}});
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));   // e.g. out of descriptors: do not spin
+            continue;
         }
-        if (fds[1].revents & POLLIN) {
+        if (!accepted.value()) {
             log_info("shutdown requested; disconnecting clients and writing a final checkpoint");
             break;
         }
-        if (!(fds[0].revents & POLLIN)) continue;
-
-        int client = ::accept(listen_fd_, nullptr, nullptr);
-        if (client < 0) {
-            if (errno == EINTR || errno == ECONNABORTED || errno == EAGAIN) continue;
-            break;
-        }
-        set_cloexec(client);
         reap_finished();
+        std::unique_ptr<Connection> conn = accepted.take_value();
+        conn->set_timeouts(options_.timeouts);
 
         std::lock_guard<std::mutex> lock(conn_mutex_);
-        active_fds_.insert(client);
-        conns_.emplace_back();
-        Conn& conn = conns_.back();
-        conn.thread = std::thread([this, client, &conn]() {
-            handle_client(client);
-            {
-                std::lock_guard<std::mutex> l(conn_mutex_);
-                active_fds_.erase(client);
+        const bool over_limit = options_.max_connections != 0 && active_.size() >= options_.max_connections;
+        if (over_limit) {
+            stats_.connection_rejected();
+            ++rejects_since_log;
+            const int64_t now = monotonic_ms();
+            if (now - last_reject_log_ms >= 1000) {   // a flood must not also flood the log
+                log_warn("connection limit reached; turning clients away",
+                         {{"limit", std::to_string(options_.max_connections)},
+                          {"rejected_since_last_report", std::to_string(rejects_since_log)}});
+                last_reject_log_ms = now;
+                rejects_since_log = 0;
             }
-            ::close(client);
-            conn.done.store(true);
-        });
+            if (rejecting_.size() >= options_.max_pending_rejections) continue;   // drop silently
+
+            Connection* raw = conn.get();
+            rejecting_.insert(raw);
+            conns_.emplace_back();
+            Conn& slot = conns_.back();
+            slot.thread = std::thread([this, c = std::move(conn), &slot]() mutable { reject_connection(*c, slot); });
+            continue;
+        }
+        Connection* raw = conn.get();
+        active_.insert(raw);
+        conns_.emplace_back();
+        Conn& slot = conns_.back();
+        slot.thread = std::thread([this, c = std::move(conn), &slot]() mutable { run_connection(*c, slot); });
+        (void)raw;
     }
     finish();
+}
+
+void Server::run_connection(Connection& conn, Conn& slot) {
+    serve_connection(conn);
+    {
+        std::lock_guard<std::mutex> lock(conn_mutex_);
+        active_.erase(&conn);   // before close: finish() only interrupts connections still listed
+    }
+    conn.close();
+    slot.done.store(true);
+}
+
+namespace {
+bool send_response(Connection& conn, uint32_t request_id, uint16_t req_opcode, const Response& resp);
+
+// After the last frame we send, wait briefly for the peer's side to drain. Closing a socket
+// that still has unread incoming data makes TCP send a reset, which can destroy the frame
+// we just wrote before the peer reads it.
+void linger_for_peer(Connection& conn) {
+    Timeouts t = Timeouts();
+    t.idle_ms = 250;
+    t.frame_ms = 250;
+    conn.set_timeouts(t);
+    ReadStatus st;
+    conn.read_frame(&st);
+}
+}  // namespace
+
+void Server::reject_connection(Connection& conn, Conn& slot) {
+    // For TLS this costs a handshake, bounded by handshake_ms and by max_pending_rejections.
+    if (conn.handshake().is_ok()) {
+        send_response(conn, 0, OP_ERROR, error_response(Err::ERR_RESOURCE_LIMIT));
+        linger_for_peer(conn);
+    }
+    {
+        std::lock_guard<std::mutex> lock(conn_mutex_);
+        rejecting_.erase(&conn);
+    }
+    conn.close();
+    slot.done.store(true);
 }
 
 // Disconnects every client, joins their threads, closes the listener and
@@ -239,7 +254,8 @@ void Server::accept_loop() {
 void Server::finish() {
     {
         std::lock_guard<std::mutex> lock(conn_mutex_);
-        for (int fd : active_fds_) ::shutdown(fd, SHUT_RDWR);  // unblocks their reads
+        for (Connection* c : active_) c->interrupt();     // unblocks their reads
+        for (Connection* c : rejecting_) c->interrupt();
     }
     while (true) {
         std::thread t;
@@ -252,11 +268,7 @@ void Server::finish() {
         std::lock_guard<std::mutex> lock(conn_mutex_);
         conns_.pop_front();
     }
-    if (listen_fd_ >= 0) {
-        ::close(listen_fd_);
-        listen_fd_ = -1;
-        ::unlink(socket_path_.c_str());
-    }
+    if (transport_) transport_->close();   // the object stays: shutdown() must remain callable
     listening_ = false;
     close_storage();   // no client is running any more
 }
@@ -266,7 +278,7 @@ void Server::finish() {
 // ---------------------------------------------------------------------------
 
 namespace {
-bool send_response(int fd, uint32_t request_id, uint16_t req_opcode, const Response& resp) {
+bool send_response(Connection& conn, uint32_t request_id, uint16_t req_opcode, const Response& resp) {
     auto payload = encode_response(resp);
     Response actual = resp;
     if (payload.is_err()) {  // response too large to represent: report that instead
@@ -280,12 +292,10 @@ bool send_response(int fd, uint32_t request_id, uint16_t req_opcode, const Respo
         h.opcode = OP_ERROR;
         body = encode_frame_body(h, encode_response(actual).value());
     }
-    return write_frame(fd, body.value()).is_ok();
+    return conn.write_frame(body.value()).is_ok();
 }
-}  // namespace
 
-namespace {
-// Destroys the session however handle_client() exits.
+// Destroys the session however serve_connection() exits.
 struct SessionGuard {
     SessionManager& manager;
     uint64_t id;
@@ -294,82 +304,131 @@ struct SessionGuard {
 }  // namespace
 
 void Server::handle_client(int fd) {
+    FdConnection conn(fd, /*owns_fd=*/false, "fd");
+    conn.set_timeouts(options_.timeouts);
+    serve_connection(conn);
+}
+
+void Server::serve_connection(Connection& conn) {
     Session& session = sessions_.create_session();
     SessionGuard guard{sessions_, session.id()};   // declared first: destroyed last, after the log line below
     stats_.connection_opened();
-    log_debug("client connected", {{"session", std::to_string(session.id())}});
+    const std::string sid = std::to_string(session.id());
+    log_debug("client connected", {{"session", sid}, {"peer", conn.peer_info()}});
     struct Closer {
         ServerStats& stats;
-        uint64_t session;
+        std::string session;
         ~Closer() {
-            log_debug("client disconnected", {{"session", std::to_string(session)}});
+            log_debug("client disconnected", {{"session", session}});
             stats.connection_closed();
         }
-    } closer{stats_, session.id()};
+    } closer{stats_, sid};
+
+    // Transport-level handshake first (TLS, including client-certificate checks).
+    auto hs = conn.handshake();
+    if (hs.is_err()) {
+        stats_.handshake_failed();
+        log_warn("transport handshake failed", {{"peer", conn.peer_info()}, {"session", sid},
+                                                {"reason", conn.detail().empty() ? error_to_string(hs.error()) : conn.detail()}});
+        return;
+    }
+    if (!conn.identity().empty()) {
+        session.set_identity(conn.identity());
+        log_info("client authenticated", {{"identity", conn.identity()}, {"peer", conn.peer_info()}, {"session", sid}});
+    }
+    protocol_loop(conn, session);
+}
+
+void Server::protocol_loop(Connection& conn, Session& session) {
+    // A client that connects but never speaks must not hold a slot: until the protocol
+    // HELLO arrives it gets handshake_ms, and only then the (usually longer) idle timeout.
+    const Timeouts normal = options_.timeouts;
+    Timeouts pre_hello = normal;
+    pre_hello.idle_ms = normal.handshake_ms;
+    conn.set_timeouts(pre_hello);
+
+    auto note_timeout = [&](ReadStatus st) {
+        stats_.idle_timed_out();
+        log_info(st == ReadStatus::IdleTimeout ? "closing idle connection" : "closing connection that stalled mid-frame",
+                 {{"session", std::to_string(session.id())}, {"peer", conn.peer_info()}});
+        send_response(conn, 0, OP_ERROR, error_response(Err::ERR_TIMEOUT));
+        linger_for_peer(conn);
+    };
 
     // --- Handshake: the first frame must be a HELLO with a supported version ---
     {
-        auto raw = read_frame(fd);
+        ReadStatus st;
+        auto raw = conn.read_frame(&st);
         if (raw.is_err()) {
-            if (raw.error() == Err::ERR_FRAME_TOO_LARGE) {
-                send_response(fd, 0, OP_HELLO, error_response(Err::ERR_FRAME_TOO_LARGE));
-            }
+            if (st == ReadStatus::IdleTimeout || st == ReadStatus::FrameTimeout) note_timeout(st);
+            else if (st == ReadStatus::TooLarge) { send_response(conn, 0, OP_HELLO, error_response(Err::ERR_FRAME_TOO_LARGE)); linger_for_peer(conn); }
             return;
         }
         auto frame = decode_frame_body(raw.value().data(), raw.value().size());
         if (frame.is_err()) {
-            send_response(fd, 0, OP_HELLO, error_response(frame.error()));
+            send_response(conn, 0, OP_HELLO, error_response(frame.error()));
+            linger_for_peer(conn);
             return;
         }
         const FrameHeader& h = frame.value().header;
         if (h.version != PROTOCOL_VERSION) {
-            send_response(fd, h.request_id, OP_HELLO, error_response(Err::ERR_VERSION_MISMATCH));
+            send_response(conn, h.request_id, OP_HELLO, error_response(Err::ERR_VERSION_MISMATCH));
+            linger_for_peer(conn);
             return;
         }
         if (h.opcode != OP_HELLO) {
-            send_response(fd, h.request_id, h.opcode, error_response(Err::ERR_PROTOCOL_ERROR));
+            send_response(conn, h.request_id, h.opcode, error_response(Err::ERR_PROTOCOL_ERROR));
+            linger_for_peer(conn);
             return;
         }
         auto hello = decode_request(h.opcode, frame.value().payload);
         if (hello.is_err()) {
-            send_response(fd, h.request_id, OP_HELLO, error_response(hello.error()));
+            send_response(conn, h.request_id, OP_HELLO, error_response(hello.error()));
+            linger_for_peer(conn);
             return;
         }
         const uint16_t client_version = std::get<HelloRequest>(hello.value()).client_version;
         if (client_version == 0) {
-            send_response(fd, h.request_id, OP_HELLO, error_response(Err::ERR_VERSION_MISMATCH));
+            send_response(conn, h.request_id, OP_HELLO, error_response(Err::ERR_VERSION_MISMATCH));
+            linger_for_peer(conn);
             return;
         }
         const uint16_t negotiated = std::min(client_version, PROTOCOL_VERSION);
-        if (!send_response(fd, h.request_id, OP_HELLO, HelloAckResponse{negotiated})) return;
+        if (!send_response(conn, h.request_id, OP_HELLO, HelloAckResponse{negotiated})) return;
     }
+    conn.set_timeouts(normal);
 
     // --- Request loop ---
     while (true) {
-        auto raw = read_frame(fd);
+        ReadStatus st;
+        auto raw = conn.read_frame(&st);
         if (raw.is_err()) {
-            // Clean EOF and I/O errors just end the session. An oversized frame
-            // leaves the stream unsynchronised, so tell the client and hang up.
-            if (raw.error() == Err::ERR_FRAME_TOO_LARGE) {
-                send_response(fd, 0, OP_ERROR, error_response(Err::ERR_FRAME_TOO_LARGE));
+            // Clean EOF and I/O errors just end the session. An oversized frame leaves the
+            // stream unsynchronised, so tell the client and hang up; a stalled client is told why.
+            if (st == ReadStatus::TooLarge) {
+                send_response(conn, 0, OP_ERROR, error_response(Err::ERR_FRAME_TOO_LARGE));
+                linger_for_peer(conn);
+            } else if (st == ReadStatus::IdleTimeout || st == ReadStatus::FrameTimeout) {
+                note_timeout(st);
             }
             return;
         }
         auto frame = decode_frame_body(raw.value().data(), raw.value().size());
         if (frame.is_err()) {
-            if (!send_response(fd, 0, OP_ERROR, error_response(frame.error()))) return;
+            if (!send_response(conn, 0, OP_ERROR, error_response(frame.error()))) return;
             continue;  // length-prefixed framing is still in sync
         }
         const FrameHeader& h = frame.value().header;
         if (h.version != PROTOCOL_VERSION) {
             log_warn("rejecting frame with unsupported protocol version",
                      {{"session", std::to_string(session.id())}, {"version", std::to_string(h.version)}});
-            send_response(fd, h.request_id, h.opcode, error_response(Err::ERR_VERSION_MISMATCH));
+            send_response(conn, h.request_id, h.opcode, error_response(Err::ERR_VERSION_MISMATCH));
+            linger_for_peer(conn);
             return;
         }
         auto req = decode_request(h.opcode, frame.value().payload);
         Response resp = req.is_err() ? error_response(req.error()) : dispatch(req.value(), session);
-        if (!send_response(fd, h.request_id, h.opcode, resp)) return;
+        if (!send_response(conn, h.request_id, h.opcode, resp)) return;
     }
 }
 
@@ -400,6 +459,10 @@ StatList Server::collect_stats() {
     out.push_back({"requests_per_sec_average", f(stats_.average_rate(), 2)});
     out.push_back({"connections_accepted", u(stats_.connections_accepted())});
     out.push_back({"connections_active", u(stats_.active_connections())});
+    out.push_back({"connections_rejected", u(stats_.connections_rejected())});
+    out.push_back({"handshake_failures", u(stats_.handshake_failures())});
+    out.push_back({"idle_timeouts", u(stats_.idle_timeouts())});
+    out.push_back({"transport", transport_ ? transport_->name() : "none"});
     out.push_back({"sessions_active", u(sessions_.active_count())});
     out.push_back({"inodes", u(fs_.inode_table().count())});
     out.push_back({"file_bytes", u(fs_.total_size())});

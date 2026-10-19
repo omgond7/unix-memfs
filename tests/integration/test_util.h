@@ -12,6 +12,7 @@
 
 #include "minifs/server.h"
 #include "minifs/shell.h"
+#include "minifs/transport.h"
 
 namespace minifs_test {
 
@@ -22,6 +23,18 @@ public:
     explicit TestServer(const minifs::ResourceLimits& limits = minifs::ResourceLimits())
         : server_(limits) {
         start();
+    }
+    // A server on any transport (tcp, tls, ...). `address` is the transport's own syntax,
+    // e.g. "127.0.0.1:0" for TCP on a free port; address() returns the bound one.
+    TestServer(std::unique_ptr<minifs::Transport> transport, const std::string& address,
+               const minifs::ServerOptions& options = minifs::ServerOptions(),
+               const minifs::ResourceLimits& limits = minifs::ResourceLimits())
+        : server_(limits) {
+        server_.set_options(options);
+        auto r = server_.listen_on(std::move(transport), address);
+        listening_ = r.is_ok();
+        if (listening_) thread_ = std::thread([this] { server_.accept_loop(); });
+        transport_address_ = "set";
     }
     // A persistent server. `io` (optional, e.g. a FaultIoEnv) must outlive it.
     // If recovery fails the server is not started: check persistence_error().
@@ -45,6 +58,8 @@ public:
     }
 
     bool listening() const { return listening_; }
+    // UDS: the socket path; tcp/tls: the bound host:port.
+    std::string address() const { return transport_address_.empty() ? path_ : server_.address(); }
     minifs::ErrorCode persistence_error() const { return persistence_error_; }
     const std::string& path() const { return path_; }
     minifs::Server& server() { return server_; }
@@ -63,6 +78,7 @@ private:
     minifs::ErrorCode persistence_error_ = minifs::ErrorCode::OK;
     minifs::Server server_;
     std::string dir_, path_;
+    std::string transport_address_;
     std::thread thread_;
     bool listening_ = false;
     bool stopped_ = false;
@@ -85,6 +101,7 @@ inline int connect_raw(const std::string& path) {
 // A connected, handshaken client with terse helpers.
 struct Cli {
     minifs::Client c;
+    Cli() = default;
     explicit Cli(const std::string& path) {
         if (c.connect(path).is_err() || c.handshake().is_err()) c.close();
     }

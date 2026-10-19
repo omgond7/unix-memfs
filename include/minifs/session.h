@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <unordered_map>
 
 #include "minifs/inode.h"
@@ -21,11 +22,15 @@ public:
     InodeNumber cwd() const { return cwd_; }
     void set_cwd(InodeNumber ino) { cwd_ = ino; }
     Timestamp connected_at() const { return connected_at_; }
+    // Authenticated identity (client certificate name); empty for unauthenticated transports.
+    const std::string& identity() const { return identity_; }
+    void set_identity(std::string identity) { identity_ = std::move(identity); }
 
 private:
     uint64_t id_;
     InodeNumber cwd_;
     Timestamp connected_at_;
+    std::string identity_;
 };
 
 // Creates, finds and destroys sessions. Thread-safe (its own mutex, separate

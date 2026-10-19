@@ -33,6 +33,7 @@ const std::vector<ErrorCode> kAllCodes = {
     ErrorCode::ERR_PERMISSION,
     ErrorCode::ERR_AUTH_REQUIRED,
     ErrorCode::ERR_DATA_CORRUPT,
+    ErrorCode::ERR_TIMEOUT,
     ErrorCode::ERR_INTERNAL,
 };
 }  // namespace
@@ -58,6 +59,7 @@ TEST(ErrorCodes, ErrorCodeValues) {
     EXPECT_EQ(static_cast<uint16_t>(ErrorCode::ERR_PERMISSION), 16);
     EXPECT_EQ(static_cast<uint16_t>(ErrorCode::ERR_AUTH_REQUIRED), 17);
     EXPECT_EQ(static_cast<uint16_t>(ErrorCode::ERR_DATA_CORRUPT), 18);
+    EXPECT_EQ(static_cast<uint16_t>(ErrorCode::ERR_TIMEOUT), 19);
     EXPECT_EQ(static_cast<uint16_t>(ErrorCode::ERR_INTERNAL), 255);
 }
 

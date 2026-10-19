@@ -28,6 +28,7 @@ enum class ErrorCode : uint16_t {
     ERR_PERMISSION       = 16,
     ERR_AUTH_REQUIRED    = 17,
     ERR_DATA_CORRUPT     = 18,  // stored data (WAL/snapshot) failed validation
+    ERR_TIMEOUT          = 19,  // an I/O deadline expired (idle connection, slow peer)
     ERR_INTERNAL         = 255,
 };
 

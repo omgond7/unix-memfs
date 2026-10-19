@@ -4,6 +4,7 @@
 #   all       build fsserver and fsclient
 #   test      build and run unit + integration tests (tests/unit, tests/integration)
 #   lint      run low-level I/O lint (scripts/lint_io.sh)
+#   remote-test TLS/TCP end-to-end with the real binaries (scripts/test_remote.sh)
 #   crash-test  kill -9 / restart tests with the real binaries (scripts/test_crash_recovery.sh)
 #   asan      clean rebuild + tests with AddressSanitizer
 #   ubsan     clean rebuild + tests with UndefinedBehaviorSanitizer
@@ -48,6 +49,25 @@ GTEST_INC = $(shell pkg-config --cflags gtest 2>/dev/null)
 GTEST_LIBS = $(shell pkg-config --libs gtest gtest_main 2>/dev/null || echo "-lgtest -lgtest_main")
 endif
 
+# --- OpenSSL (TLS transport, MFS-072) ---
+# macOS: Homebrew's openssl@3 (the system LibreSSL lacks headers). Linux: libssl-dev via pkg-config
+# or the default include path. Override with OPENSSL_PREFIX=/path.
+OPENSSL_PREFIX ?= $(shell brew --prefix openssl@3 2>/dev/null)
+ifneq ($(wildcard $(OPENSSL_PREFIX)/include/openssl/ssl.h),)
+OPENSSL_INC = -isystem $(OPENSSL_PREFIX)/include
+OPENSSL_LIBS = -L$(OPENSSL_PREFIX)/lib -lssl -lcrypto
+else
+OPENSSL_INC = $(shell pkg-config --cflags openssl 2>/dev/null)
+OPENSSL_LIBS = $(shell pkg-config --libs openssl 2>/dev/null || echo "-lssl -lcrypto")
+endif
+ifneq ($(MAKECMDGOALS),clean)
+ifneq ($(shell echo '\#include <openssl/ssl.h>' | $(CXX) $(OPENSSL_INC) -E -x c++ - >/dev/null 2>&1 && echo ok),ok)
+$(error OpenSSL development headers not found. Install them: 'brew install openssl@3' (macOS) or 'apt-get install libssl-dev' (Debian/Ubuntu), or set OPENSSL_PREFIX)
+endif
+endif
+CPPFLAGS += $(OPENSSL_INC)
+LDLIBS += $(OPENSSL_LIBS)
+
 # --- Sources and objects ---
 COMMON_SRCS = $(wildcard src/common/*.cpp)
 SERVER_SRCS = $(wildcard src/server/*.cpp)
@@ -71,7 +91,7 @@ ASAN_FLAGS  = -fsanitize=address -fno-omit-frame-pointer -g
 UBSAN_FLAGS = -fsanitize=undefined -fno-omit-frame-pointer -g
 TSAN_FLAGS  = -fsanitize=thread -fno-omit-frame-pointer -g
 
-.PHONY: all test clean lint bench bench-build sanitize asan ubsan tsan crash-test fuzz fuzz-smoke
+.PHONY: all test clean lint bench bench-build sanitize asan ubsan tsan crash-test remote-test fuzz fuzz-smoke
 
 all: fsserver fsclient
 
@@ -107,6 +127,9 @@ lint:
 # Real kill -9 / restart tests against the actual binaries (slower).
 crash-test: all
 	@./scripts/test_crash_recovery.sh
+
+remote-test: all
+	@./scripts/test_remote.sh
 
 # --- Fuzzing (MFS-067) ---
 # fuzz-smoke: deterministic mutation fuzzer under ASan+UBSan; works with any compiler.

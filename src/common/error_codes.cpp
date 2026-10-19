@@ -23,6 +23,7 @@ const char* error_to_string(ErrorCode code) {
         case ErrorCode::ERR_PERMISSION:      return "permission denied";
         case ErrorCode::ERR_AUTH_REQUIRED:   return "authentication required";
         case ErrorCode::ERR_DATA_CORRUPT:    return "stored data is corrupt";
+        case ErrorCode::ERR_TIMEOUT:         return "timed out";
         case ErrorCode::ERR_INTERNAL:        return "internal error";
     }
     return "unknown error";
