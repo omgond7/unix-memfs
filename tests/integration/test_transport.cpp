@@ -229,7 +229,12 @@ TEST(Connection, ATricklingPeerCannotHoldTheThreadPastFrameTimeout) {
     const int feed_fd = p.b;   // the thread must not read p.b, which the main thread resets below
     std::thread feeder([&, feed_fd] {
         const Bytes frame = {200, 0, 0, 0};   // a 200-byte frame, fed one byte per 50 ms (10 s total)
-        for (uint8_t b : frame) { send_raw(feed_fd, {b}); std::this_thread::sleep_for(20ms); }
+        // The reader may give up (and the main thread shut the socket) at any point on a loaded
+        // machine, so a failed write just ends the feeder; it is not a test failure.
+        for (uint8_t b : frame) {
+            if (::write(feed_fd, &b, 1) <= 0) return;
+            std::this_thread::sleep_for(20ms);
+        }
         for (int i = 0; i < 200; ++i) {
             if (::write(feed_fd, "x", 1) <= 0) break;
             std::this_thread::sleep_for(50ms);
