@@ -12,6 +12,7 @@
 #include "minifs/mutation.h"
 #include "minifs/recovery.h"
 #include "minifs/storage.h"
+#include "test_tls_fixture.h"
 #include "test_util.h"
 
 namespace bench {
@@ -189,13 +190,28 @@ BenchResult srv_create_durable(const Params& p) {
     return r;
 }
 
-BenchResult srv_read_random(const Params& p) {
+// Random reads over one transport: "unix", "tcp" or "tls" (mutual TLS with a throw-away CA).
+static BenchResult read_random_over(const Params& p, const std::string& name, const std::string& transport) {
     BenchResult r;
-    r.workload = "srv_read_random";
-    r.description = "Random whole-file reads (" + std::to_string(p.data_bytes) + " bytes) through the protocol, one client";
+    r.workload = name;
+    r.description = "Random whole-file reads (" + std::to_string(p.data_bytes) + " bytes) through the protocol, one client, over " +
+                    (transport == "unix" ? std::string("a Unix domain socket") : transport == "tcp" ? std::string("plain TCP on loopback") : std::string("TCP + mutual TLS on loopback"));
     r.params = p;
-    minifs_test::TestServer ts;
-    minifs_test::Cli cli(ts);
+    std::unique_ptr<minifs_test::TlsFixture> pki;
+    std::unique_ptr<minifs_test::TestServer> ts_owner;
+    std::unique_ptr<minifs_test::Cli> cli_owner;
+    if (transport == "unix") {
+        ts_owner = std::make_unique<minifs_test::TestServer>();
+        cli_owner = std::make_unique<minifs_test::Cli>(*ts_owner);
+    } else if (transport == "tcp") {
+        ts_owner = std::make_unique<minifs_test::TestServer>(std::make_unique<TcpTransport>(), "127.0.0.1:0");
+        cli_owner = minifs_test::tcp_cli(*ts_owner);
+    } else {
+        pki = std::make_unique<minifs_test::TlsFixture>();
+        ts_owner = std::make_unique<minifs_test::TestServer>(minifs_test::make_tls_transport(pki->server_config()), "127.0.0.1:0");
+        cli_owner = minifs_test::tls_cli(*ts_owner, pki->client_config());
+    }
+    minifs_test::Cli& cli = *cli_owner;
     if (!cli.connected()) { r.verification = "could not connect"; return r; }
     r.errors += populate(cli.c, p.files, p.data_bytes);
 
@@ -226,6 +242,10 @@ BenchResult srv_read_random(const Params& p) {
     r.peak_rss_bytes = minifs::peak_rss_bytes();
     return r;
 }
+
+BenchResult srv_read_random(const Params& p) { return read_random_over(p, "srv_read_random", "unix"); }
+BenchResult srv_read_tcp(const Params& p) { return read_random_over(p, "srv_read_tcp", "tcp"); }
+BenchResult srv_read_tls(const Params& p) { return read_random_over(p, "srv_read_tls", "tls"); }
 
 BenchResult srv_mixed(const Params& p) {
     BenchResult r;

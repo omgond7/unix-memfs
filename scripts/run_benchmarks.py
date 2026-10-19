@@ -30,6 +30,8 @@ MATRIX = [
     ("fs_mixed",                  ["--workload", "fs_mixed"]),
     ("srv_create",                ["--workload", "srv_create"]),
     ("srv_read_random",           ["--workload", "srv_read_random"]),
+    ("srv_read_tcp",              ["--workload", "srv_read_tcp"]),
+    ("srv_read_tls",              ["--workload", "srv_read_tls"]),
     ("srv_mixed",                 ["--workload", "srv_mixed"]),
     ("srv_create_durable/none",   ["--workload", "srv_create_durable", "--sync", "none", "--ops", "5000"]),
     ("srv_create_durable/fsync",  ["--workload", "srv_create_durable", "--sync", "fsync", "--ops", "3000"]),

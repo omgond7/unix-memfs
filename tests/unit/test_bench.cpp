@@ -182,6 +182,8 @@ TEST(BenchWorkloads, DirectFilesystem) {
 TEST(BenchWorkloads, ThroughTheProtocol) {
     expect_valid(srv_create(tiny(100)), 100);
     expect_valid(srv_read_random(tiny(100, 50)), 100);
+    expect_valid(srv_read_tcp(tiny(100, 50)), 100);
+    expect_valid(srv_read_tls(tiny(100, 50)), 100);
     expect_valid(srv_mixed(tiny(100, 50)), 100);
     Params d = tiny(50);
     d.sync = "none";

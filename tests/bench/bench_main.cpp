@@ -33,6 +33,8 @@ const std::map<std::string, Entry>& registry() {
         {"srv_create", {srv_create, 20000, 500, 0}},
         {"srv_create_durable", {srv_create_durable, 5000, 100, 0}},
         {"srv_read_random", {srv_read_random, 50000, 1000, 5000}},
+        {"srv_read_tcp", {srv_read_tcp, 50000, 1000, 5000}},
+        {"srv_read_tls", {srv_read_tls, 50000, 1000, 5000}},
         {"srv_mixed", {srv_mixed, 30000, 1000, 5000}},
         {"srv_concurrent_read", {srv_concurrent_read, 20000, 0, 5000}},
         {"srv_concurrent_create", {srv_concurrent_create, 5000, 0, 0}},
