@@ -35,6 +35,10 @@ protected:
     // Reads at least one byte (up to len) or reports Eof/Timeout/Error. deadline is an
     // absolute monotonic_ms() value, or -1 for none.
     virtual IoResult read_some(uint8_t* buf, size_t len, int64_t deadline_ms, size_t* n) = 0;
+    // True while reading the rest of a frame whose first byte has arrived: more data is almost
+    // certainly already there, so implementations may try to read before polling (saves a
+    // system call per request on the hot path).
+    bool data_likely_ready_ = false;
     // Writes everything or fails.
     virtual IoResult write_bytes(const uint8_t* buf, size_t len, int64_t deadline_ms) = 0;
     // Called by close() before the descriptor is closed (TLS close_notify, free).

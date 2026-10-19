@@ -84,6 +84,7 @@ Result<std::vector<uint8_t>> StreamConnection::read_frame(ReadStatus* status) {
         if (r == IoResult::Ok) {
             if (got == 0) frame_deadline = deadline_from(timeouts_.frame_ms);
             got += n;
+            data_likely_ready_ = true;
         } else if (r == IoResult::Eof) {
             return got == 0 ? done(ReadStatus::Eof, Err::ERR_IO_ERROR) : done(ReadStatus::Error, Err::ERR_IO_ERROR);
         } else if (r == IoResult::Timeout) {
@@ -99,6 +100,10 @@ Result<std::vector<uint8_t>> StreamConnection::read_frame(ReadStatus* status) {
 
     std::vector<uint8_t> body(len);
     size_t have = 0;
+    struct ResetHint {
+        bool& flag;
+        ~ResetHint() { flag = false; }
+    } reset_hint{data_likely_ready_};
     while (have < len) {
         size_t n = 0;
         const IoResult r = read_some(body.data() + have, len - have, frame_deadline, &n);
@@ -123,9 +128,13 @@ Result<void> StreamConnection::write_frame(const std::vector<uint8_t>& body) {
 }
 
 IoResult FdConnection::read_some(uint8_t* buf, size_t len, int64_t deadline_ms, size_t* n) {
+    bool try_first = data_likely_ready_;
     while (true) {
-        const IoResult w = wait_fd(POLLIN, deadline_ms);
-        if (w != IoResult::Ok) return w;
+        if (!try_first) {
+            const IoResult w = wait_fd(POLLIN, deadline_ms);
+            if (w != IoResult::Ok) return w;
+        }
+        try_first = false;
         const ssize_t r = ::read(fd_, buf, len);
         if (r > 0) { *n = static_cast<size_t>(r); return IoResult::Ok; }
         if (r == 0) return IoResult::Eof;
